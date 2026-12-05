@@ -565,5 +565,27 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   render();
 })();
 </script>
+<script>
+(function(){
+  var B='https://abacus.jasoncameron.dev', NS='odm-live-7x4k';
+  function call(a,k){return fetch(B+'/'+a+'/'+NS+'/'+k).then(function(r){return r.json();});}
+  try{
+    if(/[?&]stats=m7k2q9/.test(location.search)){
+      Promise.all([call('get','views'),call('get','visitors')]).then(function(v){
+        var d=document.createElement('div');
+        d.style.cssText='position:fixed;inset:0;z-index:99999;background:#111;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:24px sans-serif;text-align:center;direction:rtl';
+        d.innerHTML='<div>عدد الزيارات: <b>'+(v[0].value||0)+'</b></div><div style="margin-top:16px">عدد الأشخاص المختلفين: <b>'+(v[1].value||0)+'</b></div>';
+        document.body.appendChild(d);
+      }).catch(function(){});
+    } else {
+      call('hit','views').catch(function(){});
+      if(!localStorage.getItem('od_counted')){
+        localStorage.setItem('od_counted','1');
+        call('hit','visitors').catch(function(){});
+      }
+    }
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
