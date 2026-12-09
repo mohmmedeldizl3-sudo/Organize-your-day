@@ -75,6 +75,38 @@ textarea.od-input { resize: vertical; }
 .od-sweet small { font-size: 11px; color: #b9a58f; }
 @media (max-width: 360px) { .od-sweets { grid-template-columns: 1fr; } }
 </style>
+<style>
+.od-goal-4 { display: grid; grid-template-columns: repeat(2, 1fr); }
+.od-goal-4 button { min-width: 0; padding: 0 6px; }
+.od-dgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.od-field { display: block; min-width: 0; }
+.od-field span { display: block; font-size: 12px; color: #b9a58f; margin-bottom: 5px; }
+.od-field .od-input { margin: 0; padding: 10px 6px; font-size: 16px; text-align: center; }
+.od-dout { display: flex; gap: 10px; margin-top: 14px; }
+.od-dbig { flex: none; width: 116px; border: 1px solid #e0b88f; border-radius: 14px; background: #e0b88f1f; padding: 10px 6px; text-align: center; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+.od-dbig small { font-size: 11px; color: #c3ad95; }
+.od-dbig strong { font-size: 25px; line-height: 1.1; color: #f6e6d0; }
+.od-dmeta { flex: 1; min-width: 0; display: grid; gap: 6px; align-content: center; font-size: 13px; }
+.od-dmeta div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 1px dashed #3a3029; padding-bottom: 5px; }
+.od-dmeta div:last-child { border-bottom: 0; padding-bottom: 0; }
+.od-dmeta span { color: #b9a58f; font-size: 12px; }
+.od-dmeta bdi { color: #f0dcc4; white-space: nowrap; }
+.od-dmacros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.od-dmacro { border: 1px solid #4a3d32; border-radius: 14px; background: #1b1713; padding: 10px 6px; text-align: center; min-width: 0; }
+.od-dmacro small { display: block; font-size: 11px; color: #b9a58f; margin-bottom: 4px; }
+.od-dmacro b { font-size: 18px; color: #f0dcc4; }
+.od-dmacro i { display: block; font-style: normal; font-size: 10px; color: #9c8a76; margin-top: 2px; }
+.od-dmeal { border-top: 1px solid #3a3029; padding: 12px 0 4px; }
+.od-dmeal:first-child { border-top: 0; padding-top: 6px; }
+.od-dmeal-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.od-dmeal-h strong { font-size: 15px; color: #e0b88f; }
+.od-dmeal-h span { font-size: 12px; color: #c3ad95; white-space: nowrap; }
+.od-dlist { list-style: none; margin: 6px 0 0; padding: 0; }
+.od-dlist li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 4px 0; font-size: 14px; }
+.od-dlist li span { color: #f0dcc4; min-width: 0; }
+.od-dlist li bdi { color: #c3ad95; font-size: 12.5px; white-space: nowrap; }
+@media (max-width: 360px) { .od-dout { flex-direction: column; } .od-dbig { width: auto; } }
+</style>
 </head>
 <body>
 <div class="od-app">
@@ -138,7 +170,35 @@ textarea.od-input { resize: vertical; }
     <div class="od-cups" id="cups"></div>
   </section>
 
-  
+  <section class="od-card" id="dietCard">
+    <h2>دايت بلان حسب هدفك</h2>
+    <p class="od-note">اختار هدفك واكتب وزنك وطولك وسنك، والبرنامج يحسبلك سعراتك في اليوم والبروتين والكارب والدهون، ويعملك يوم أكل كامل من نفس جدول الأكل اللي فوق.</p>
+    <div class="od-goal od-goal-4" id="dGoals" role="group" aria-label="هدفك"></div>
+    <div class="od-dgrid">
+      <label class="od-field"><span>الوزن (كجم)</span><input class="od-input" id="dW" type="number" inputmode="decimal" min="25" max="250" step="0.5"></label>
+      <label class="od-field"><span>الطول (سم)</span><input class="od-input" id="dH" type="number" inputmode="numeric" min="100" max="230" step="1"></label>
+      <label class="od-field"><span>العمر (سنة)</span><input class="od-input" id="dA" type="number" inputmode="numeric" min="10" max="90" step="1"></label>
+    </div>
+    <div class="od-goal" id="dSex" role="group" aria-label="النوع"></div>
+    <div class="od-goal" id="dAct" role="group" aria-label="مستوى الحركة"></div>
+    <div class="od-dout">
+      <div class="od-dbig">
+        <small>سعراتك في اليوم</small>
+        <strong id="dKcal">0</strong>
+        <small>سعرة</small>
+      </div>
+      <div class="od-dmeta">
+        <div><span>حرقك الأساسي (BMR)</span><bdi id="dBmr">0</bdi></div>
+        <div><span>احتياجك اليومي (TDEE)</span><bdi id="dTdee">0</bdi></div>
+        <div><span>مية في اليوم</span><bdi id="dWater">0</bdi></div>
+      </div>
+    </div>
+    <div class="od-dmacros" id="dMacros"></div>
+    <p class="od-note" id="dNote"></p>
+    <div id="dMeals"></div>
+    <p class="od-note" id="dTotal"></p>
+    <p class="od-note">الأرقام تقديرية ومش نصيحة طبية. لو عندك مرض مزمن أو بتاخد دوا، اسأل الدكتور الأول.</p>
+  </section>
 
   <section class="od-card">
     <h2>حلويات شرقية</h2>
@@ -204,6 +264,20 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     if (/^(بالفرن|فرن)$/.test(t)) return 'oven';
     return null;
   }
+  // "جبنة بيضة" is how people type جبنة بيضاء. It has to match as one cheese name,
+  // otherwise the word بيضة on its own also counts an egg he never wrote.
+  [['feta', 'جبنة بيضة'], ['feta', 'جبنة بيضه']].forEach(function (pair) {
+    const food = FOOD_BY_ID[pair[0]];
+    if (food) food.aliases = food.aliases.concat(pair[1]);
+  });
+  // a bare white word right after a cheese word describes the cheese, it is not an egg
+  const WHITE_WORD = { 'بيضه': 1, 'بيضا': 1, 'بيضاء': 1 };
+  const CHEESE_WORD = { 'جبنه': 1, 'جبن': 1 };
+  const EGG_IDS = { 'egg-fried': 1, 'egg-boiled': 1, 'egg-scrambled': 1, 'egg-soft': 1 };
+  function isCheese(food) {
+    if (!food || EGG_IDS[food.id]) return false;
+    return /جبن/.test(norm(food.name)) || /جبن/.test(norm(food.aliases.join(' ')));
+  }
   const ALIASES = FOODS.flatMap(food => food.aliases.concat(food.name).map(a => ({ a: norm(a), toks: norm(a).split(/\s+/).filter(Boolean), food })))
     .filter((x, i, arr) => x.toks.length && arr.findIndex(y => y.a === x.a && y.food === x.food) === i)
     .sort((x, y) => y.toks.length - x.toks.length || y.a.length - x.a.length);
@@ -249,7 +323,13 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
         const m = matchAt(toks, i, x);
         if (m && !(m.attached && found.length === 0 && false)) { hit = { food: x.food, start: i, end: i + m.len, attached: m.attached }; break; }
       }
-      if (hit) { found.push(hit); i = hit.end; } else i++;
+      if (hit) {
+        const prev = found[found.length - 1];
+        const whiteAfterCheese = hit.end - hit.start === 1 && WHITE_WORD[toks[i]] && EGG_IDS[hit.food.id] &&
+          prev && prev.end === i && (isCheese(prev.food) || CHEESE_WORD[toks[i - 1]]);
+        if (whiteAfterCheese) { skip[i] = true; i++; continue; }
+        found.push(hit); i = hit.end;
+      } else i++;
     }
     return { toks: toks, skip: skip, found: found };
   }
@@ -640,6 +720,265 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   el.plus.addEventListener('click', () => { photoAmount = photoAmount + 0.5; render(); });
   el.pickQuery.addEventListener('input', e => { pickQuery = e.target.value; renderChips(); });
   el.dropPhoto.addEventListener('click', () => { photo = null; pickQuery = ''; photoAmount = 1; el.pickQuery.value = ''; render(); });
+
+  render();
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var KEY = 'od-diet.v1';
+  var GOALS = [
+    { id: 'cut', label: 'تخسيس', adj: -0.2, prot: 1.9, fat: 0.25, note: 'هدفك أقل من احتياجك بحوالي ٢٠٪، فالوزن ينزل ببطء وثبات.' },
+    { id: 'keep', label: 'تثبيت', adj: 0, prot: 1.6, fat: 0.28, note: 'هدفك زي احتياجك بالظبط، علشان تحافظ على وزنك.' },
+    { id: 'gain', label: 'زيادة وزن', adj: 0.15, prot: 1.6, fat: 0.27, note: 'هدفك أعلى من احتياجك بحوالي ١٥٪، فالوزن يزيد ببطء.' },
+    { id: 'muscle', label: 'بناء عضل', adj: 0.1, prot: 2.0, fat: 0.25, note: 'بروتين عالي وزيادة بسيطة في السعرات، والعضل بيزيد مع التمرين.' }
+  ];
+  var ACTS = [
+    { label: 'قاعدي', f: 1.2 },
+    { label: 'خفيف', f: 1.375 },
+    { label: 'متوسط', f: 1.55 },
+    { label: 'عالي', f: 1.725 }
+  ];
+  // each meal: which food plays which part, as a share of that meal's calories
+  var PLAN = {
+    cut: [
+      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-boiled', 0.42], ['carb', 'baladi', 0.34], ['dairy', 'areesh', 0.14], ['veg', 'baladi-salad', 0.1]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-grill', 0.44], ['carb', 'rice', 0.34], ['veg', 'mixed-veg', 0.14], ['fat', 'olive-oil', 0.08]] },
+      { name: 'العشاء', share: 0.24, items: [['prot', 'tuna', 0.42], ['carb', 'baladi', 0.3], ['veg', 'zucchini-sauce', 0.16], ['fat', 'olive-oil', 0.12]] },
+      { name: 'سناك', share: 0.15, items: [['prot', 'yogurt-greek', 0.34], ['carb', 'apple', 0.4], ['fat', 'almond', 0.26]] }
+    ],
+    keep: [
+      { name: 'الفطار', share: 0.25, items: [['prot', 'foul', 0.3], ['prot', 'egg-boiled', 0.14], ['carb', 'baladi', 0.36], ['veg', 'baladi-salad', 0.12]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'beef-lean', 0.4], ['carb', 'roz-shaareya', 0.36], ['veg', 'mixed-veg', 0.14], ['fat', 'olive-oil', 0.08]] },
+      { name: 'العشاء', share: 0.24, items: [['prot', 'areesh', 0.28], ['prot', 'egg-boiled', 0.12], ['carb', 'baladi', 0.3], ['veg', 'okra', 0.14], ['fat', 'olive-oil', 0.08]] },
+      { name: 'سناك', share: 0.15, items: [['prot', 'yogurt', 0.34], ['carb', 'banana', 0.4], ['fat', 'almond', 0.26]] }
+    ],
+    gain: [
+      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-scrambled', 0.3], ['carb', 'baladi', 0.34], ['dairy', 'domiati', 0.14], ['carb', 'banana', 0.18]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'kofta-grill', 0.4], ['carb', 'rice', 0.38], ['veg', 'mixed-veg', 0.12], ['fat', 'olive-oil', 0.1]] },
+      { name: 'العشاء', share: 0.24, items: [['carb', 'pasta', 0.34], ['prot', 'tuna', 0.3], ['veg', 'mixed-veg', 0.12], ['fat', 'olive-oil', 0.1], ['dairy', 'parmesan', 0.06]] },
+      { name: 'سناك', share: 0.15, items: [['dairy', 'milk', 0.28], ['carb', 'dates', 0.34], ['fat', 'mixed-nuts', 0.34]] }
+    ],
+    muscle: [
+      { name: 'الفطار', share: 0.25, items: [['carb', 'oats', 0.32], ['prot', 'egg-boiled', 0.24], ['dairy', 'milk', 0.24], ['carb', 'banana', 0.2]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-boiled', 0.44], ['carb', 'rice', 0.34], ['veg', 'mixed-veg', 0.14], ['fat', 'olive-oil', 0.08]] },
+      { name: 'العشاء', share: 0.24, items: [['prot', 'beef-lean', 0.34], ['carb', 'potato', 0.3], ['veg', 'peas-carrot', 0.14], ['fat', 'olive-oil', 0.1]] },
+      { name: 'سناك', share: 0.15, items: [['prot', 'yogurt-greek', 0.36], ['carb', 'apple', 0.3], ['fat', 'almond', 0.34]] }
+    ]
+  };
+  var COUNT = { 'حبة': 1, 'رغيف': 1, 'قطعة': 1, 'شريحة': 1, 'كوب': 1, 'علبة': 1, 'ساندوتش': 1, 'سيخ': 1, 'كوز': 1, 'ملعقة': 1, 'طبق': 1, 'سكوب': 1, 'حفنة': 1 };
+
+  var FOOD = {};
+  FOODS.forEach(function (f) { FOOD[f.id] = f; });
+  // if the food table ever loses one of these ids, leave the section alone instead of breaking the page
+  var missing = false;
+  Object.keys(PLAN).forEach(function (k) {
+    PLAN[k].forEach(function (s) { s.items.forEach(function (it) { if (!FOOD[it[1]]) missing = true; }); });
+  });
+  if (missing) return;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var el = {
+    goals: $('dGoals'), sex: $('dSex'), act: $('dAct'), w: $('dW'), h: $('dH'), age: $('dA'),
+    kcal: $('dKcal'), bmr: $('dBmr'), tdee: $('dTdee'), water: $('dWater'),
+    macros: $('dMacros'), note: $('dNote'), meals: $('dMeals'), total: $('dTotal')
+  };
+  if (!el.goals) return;
+
+  var state = { goal: 'cut', sex: 'm', w: 80, h: 175, age: 25, act: 1.55 };
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (saved && typeof saved === 'object') {
+      GOALS.forEach(function (g) { if (g.id === saved.goal) state.goal = g.id; });
+      if (saved.sex === 'f' || saved.sex === 'm') state.sex = saved.sex;
+      if (isFinite(saved.w) && saved.w >= 25 && saved.w <= 250) state.w = saved.w;
+      if (isFinite(saved.h) && saved.h >= 100 && saved.h <= 230) state.h = saved.h;
+      if (isFinite(saved.age) && saved.age >= 10 && saved.age <= 90) state.age = saved.age;
+      if (isFinite(saved.act) && saved.act >= 1.2 && saved.act <= 1.73) state.act = saved.act;
+    }
+  } catch (e) {}
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function goalOf() {
+    for (var i = 0; i < GOALS.length; i++) if (GOALS[i].id === state.goal) return GOALS[i];
+    return GOALS[0];
+  }
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+
+  function targets(g) {
+    var bmr = 10 * state.w + 6.25 * state.h - 5 * state.age + (state.sex === 'm' ? 5 : -161);
+    var tdee = bmr * state.act;
+    var kcal = tdee * (1 + g.adj);
+    var floor = state.sex === 'm' ? 1500 : 1200;
+    if (kcal < floor) kcal = floor;
+    var prot = Math.min(g.prot * state.w, kcal * 0.35 / 4);
+    var fat = Math.max(kcal * g.fat / 9, state.w * 0.5);
+    var carb = (kcal - prot * 4 - fat * 9) / 4;
+    if (carb < 60) {
+      carb = 60;
+      fat = Math.max((kcal - prot * 4 - carb * 4) / 9, state.w * 0.4);
+    }
+    return { bmr: bmr, tdee: tdee, kcal: kcal, prot: prot, carb: carb, fat: fat };
+  }
+
+  function buildDay(T) {
+    var slots = PLAN[state.goal] || PLAN.cut;
+    function pass(b) {
+      return slots.map(function (s) {
+        var mealKcal = T.kcal * s.share;
+        var fr = s.items.map(function (it) {
+          if (it[0] === 'prot') return clamp(it[2] + b, 0.1, 0.7);
+          if (it[0] === 'carb') return clamp(it[2] - b, 0.08, 0.62);
+          return it[2];
+        });
+        var sum = fr.reduce(function (a, x) { return a + x; }, 0);
+        var items = s.items.map(function (it, i) {
+          var food = FOOD[it[1]];
+          var kcal = mealKcal * fr[i] / sum;
+          return { food: food, grams: Math.max(5, Math.round(kcal / food.kcal * 100)) };
+        });
+        return { name: s.name, items: items };
+      });
+    }
+    function protOf(meals) {
+      var p = 0;
+      meals.forEach(function (m) { m.items.forEach(function (it) { p += it.food.p * it.grams / 100; }); });
+      return p;
+    }
+    var lo = -0.35, hi = 0.45, meals = pass(0);
+    for (var k = 0; k < 40; k++) {
+      var mid = (lo + hi) / 2;
+      meals = pass(mid);
+      if (protOf(meals) < T.prot) lo = mid; else hi = mid;
+    }
+    meals = pass((lo + hi) / 2);
+    // a last uniform nudge so the day lands on the calorie target after rounding
+    var sum = function (ms) {
+      return ms.reduce(function (a, m) {
+        m.items.forEach(function (it) {
+          var x = it.grams / 100;
+          a.kcal += it.food.kcal * x; a.p += it.food.p * x; a.c += it.food.c * x; a.f += it.food.f * x;
+        });
+        return a;
+      }, { kcal: 0, p: 0, c: 0, f: 0 });
+    };
+    var t = sum(meals), f = T.kcal / t.kcal;
+    if (f > 0.9 && f < 1.1) {
+      meals.forEach(function (m) {
+        m.items.forEach(function (it) { it.grams = Math.max(5, Math.round(it.grams * f)); });
+      });
+    }
+    return { meals: meals, totals: sum(meals) };
+  }
+
+  function qtyLabel(grams, food) {
+    var txt = grams + ' جم';
+    if (COUNT[food.unit] && food.serving) {
+      var n = grams / food.serving, r = Math.round(n * 2) / 2;
+      if (r >= 0.5 && Math.abs(n - r) < 0.2) txt = r + ' ' + food.unit + ' · ' + grams + ' جم';
+    }
+    return txt;
+  }
+
+  function chipRow(box, labels, isOn, onPick, cls) {
+    box.textContent = '';
+    labels.forEach(function (lb, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = (cls || '') + (isOn(i) ? ' is-on' : '');
+      b.textContent = lb;
+      b.addEventListener('click', function () { onPick(i); });
+      box.appendChild(b);
+    });
+  }
+
+  function macroCard(label, grams, sub) {
+    var d = document.createElement('div'); d.className = 'od-dmacro';
+    var s = document.createElement('small'); s.textContent = label;
+    var b = document.createElement('b');
+    var bd = document.createElement('bdi'); bd.textContent = Math.round(grams);
+    b.appendChild(bd); b.appendChild(document.createTextNode(' جم'));
+    var i = document.createElement('i'); i.textContent = sub;
+    d.appendChild(s); d.appendChild(b); d.appendChild(i);
+    return d;
+  }
+
+  function render() {
+    var g = goalOf();
+    chipRow(el.goals, GOALS.map(function (x) { return x.label; }), function (i) { return GOALS[i].id === g.id; }, function (i) {
+      state.goal = GOALS[i].id; save(); render();
+    });
+    chipRow(el.sex, ['ذكر', 'أنثى'], function (i) { return (i === 0 ? 'm' : 'f') === state.sex; }, function (i) {
+      state.sex = i === 0 ? 'm' : 'f'; save(); render();
+    });
+    chipRow(el.act, ACTS.map(function (x) { return x.label; }), function (i) { return ACTS[i].f === state.act; }, function (i) {
+      state.act = ACTS[i].f; save(); render();
+    });
+
+    var T = targets(g);
+    el.kcal.textContent = Math.round(T.kcal);
+    el.bmr.textContent = Math.round(T.bmr) + ' سعرة';
+    el.tdee.textContent = Math.round(T.tdee) + ' سعرة';
+    var litres = Math.round((state.w * 0.035 + (state.act >= 1.55 ? 0.5 : 0.2)) * 10) / 10;
+    el.water.textContent = litres.toFixed(1) + ' لتر';
+
+    el.macros.textContent = '';
+    el.macros.appendChild(macroCard('بروتين', T.prot, Math.round(T.prot * 4 / T.kcal * 100) + '٪ من السعرات'));
+    el.macros.appendChild(macroCard('كارب', T.carb, Math.round(T.carb * 4 / T.kcal * 100) + '٪ من السعرات'));
+    el.macros.appendChild(macroCard('دهون', T.fat, Math.round(T.fat * 9 / T.kcal * 100) + '٪ من السعرات'));
+
+    el.note.textContent = g.note;
+
+    var day = buildDay(T);
+    el.meals.textContent = '';
+    day.meals.forEach(function (m) {
+      var kcal = m.items.reduce(function (a, it) { return a + it.food.kcal * it.grams / 100; }, 0);
+      var box = document.createElement('div'); box.className = 'od-dmeal';
+      var h = document.createElement('div'); h.className = 'od-dmeal-h';
+      var nm = document.createElement('strong'); nm.textContent = m.name;
+      var kc = document.createElement('span');
+      var kb = document.createElement('bdi'); kb.textContent = Math.round(kcal);
+      kc.appendChild(kb); kc.appendChild(document.createTextNode(' سعرة'));
+      h.appendChild(nm); h.appendChild(kc);
+      var ul = document.createElement('ul'); ul.className = 'od-dlist';
+      m.items.forEach(function (it) {
+        var li = document.createElement('li');
+        var s = document.createElement('span'); s.textContent = it.food.name;
+        var q = document.createElement('bdi'); q.textContent = qtyLabel(it.grams, it.food);
+        li.appendChild(s); li.appendChild(q);
+        ul.appendChild(li);
+      });
+      box.appendChild(h); box.appendChild(ul);
+      el.meals.appendChild(box);
+    });
+
+    var tt = day.totals;
+    var drift = Math.abs(tt.p - T.prot) > T.prot * 0.08;
+    el.total.textContent = 'إجمالي يوم الأكل ' + Math.round(tt.kcal) + ' سعرة، وهدفك ' + Math.round(T.kcal) + ' سعرة.' +
+      (drift ? ' البروتين في الخطة ' + Math.round(tt.p) + ' جم.' : '');
+  }
+
+  function numField(input, key, min, max, step) {
+    input.value = state[key];
+    input.addEventListener('input', function () {
+      var v = parseFloat(input.value);
+      if (!isFinite(v)) return;
+      state[key] = clamp(v, min, max);
+      save(); render();
+    });
+    input.addEventListener('change', function () {
+      var v = parseFloat(input.value);
+      state[key] = clamp(isFinite(v) ? v : state[key], min, max);
+      input.value = state[key];
+      save(); render();
+    });
+    return step;
+  }
+  numField(el.w, 'w', 25, 250);
+  numField(el.h, 'h', 100, 230);
+  numField(el.age, 'age', 10, 90);
 
   render();
 })();
