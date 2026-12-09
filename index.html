@@ -59,8 +59,17 @@ textarea.od-input { resize: vertical; }
 .od-ex { border: 1px solid #3a3029; border-radius: 14px; padding: 12px; background: #1b1713; }
 .od-ex h3 { margin: 0; font-size: 16px; font-weight: 600; color: #f0dcc4; }
 .od-ex p { margin: 4px 0 10px; font-size: 12px; color: #b9a58f; line-height: 1.6; }
-.od-ex a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #e0b88f; color: #1b1713; font-weight: 600; font-size: 14px; text-decoration: none; }
-.od-ex a .od-play { display: inline-block; width: 0; height: 0; border-left: 9px solid #1b1713; border-top: 6px solid transparent; border-bottom: 6px solid transparent; margin-left: 8px; }
+.od-vid { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #0f0d0b; border: 1px solid #4a3d32; }
+.od-vid iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+.od-vid-poster { position: absolute; inset: 0; width: 100%; height: 100%; padding: 0; margin: 0; border: 0; background: #0f0d0b; cursor: pointer; display: block; }
+.od-vid-poster img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .8; }
+.od-vid-poster span { position: absolute; inset: 0; display: block; pointer-events: none; }
+.od-vid-poster span::before { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; background: rgba(224,184,143,.95); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.od-vid-poster span::after { content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-38%, -50%); width: 0; height: 0; border-left: 17px solid #1b1713; border-top: 10px solid transparent; border-bottom: 10px solid transparent; }
+.od-vid-poster:focus { outline: none; }
+.od-vid-poster:focus-visible { outline: 2px solid #e0b88f; outline-offset: 2px; }
+.od-vid-note { margin: 6px 0 0; font-size: 11px; color: #b9a58f; }
+.od-vid-note a { color: #e0b88f; text-decoration: underline; font-weight: 600; }
 .od-sweets { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 4px; }
 .od-sweet { font: inherit; color: #ecd2b4; background: #1b1713; border: 1px solid #4a3d32; border-radius: 12px; padding: 10px; min-height: 62px; cursor: pointer; display: flex; flex-direction: column; justify-content: center; gap: 4px; text-align: right; }
 .od-sweet strong { font-size: 14px; font-weight: 600; color: #f0dcc4; }
@@ -132,7 +141,7 @@ textarea.od-input { resize: vertical; }
 
   <section class="od-card">
     <h2>تمارين البيت</h2>
-    <p class="od-note">تمارين بدون أدوات، 3 مرات في الأسبوع. ابدأ بأقل عدد في كل تمرينة وزوّد كل أسبوع. زرار الفيديو بيفتح شرح التمرينة على يوتيوب في تاب جديد.</p>
+    <p class="od-note">تمارين بدون أدوات، 3 مرات في الأسبوع. ابدأ بأقل عدد في كل تمرينة وزوّد كل أسبوع. دوس على صورة الفيديو وهو هيتشغل هنا جوه الصفحة. لو مشتغلش عندك، فيه لينك تحته يفتحه على يوتيوب.</p>
     <div class="od-exs" id="exs"></div>
     <p class="od-note">لو عندك إصابة قديمة في الظهر أو الركب أو مشكلة في القلب، اسأل دكتور قبل ما تبدأ.</p>
   </section>
@@ -556,16 +565,16 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   }
 
   const EXERCISES = [
-    { n: 'الضغط (بوش أب)', m: 'صدر وكتف وترايسبس', sets: '3', reps: '8-12', q: 'تمرين الضغط push ups شرح للمبتدئين في البيت' },
-    { n: 'القرفصاء (سكوات)', m: 'أرجل ومؤخرة', sets: '3', reps: '15', q: 'تمرين القرفصاء squats شرح للمبتدئين في البيت' },
-    { n: 'الطعنات (لانجز)', m: 'أرجل ومؤخرة', sets: '3', reps: '10', extra: 'لكل رجل', q: 'تمرين اللانجز lunges شرح للمبتدئين في البيت' },
-    { n: 'تمرين البطن (كرنش)', m: 'عضلات البطن', sets: '3', reps: '15', q: 'تمرين البطن كرنش crunches شرح للمبتدئين في البيت' },
-    { n: 'البلانك', m: 'البطن والظهر والكور', sets: '3', reps: '30', extra: 'ثانية', q: 'تمرين البلانك plank شرح للمبتدئين في البيت' },
-    { n: 'جسر المؤخرة (جلوت بريدج)', m: 'المؤخرة وأسفل الظهر', sets: '3', reps: '15', q: 'تمرين جسر المؤخرة glute bridge شرح للمبتدئين في البيت' },
-    { n: 'ديبس الكرسي', m: 'الترايسبس والكتف', sets: '3', reps: '10', q: 'تمرين الترايسبس على الكرسي chair dips شرح للمبتدئين' },
-    { n: 'رفع السمانة', m: 'السمانة (بطة الرجل)', sets: '3', reps: '20', q: 'تمرين رفع السمانة calf raises شرح' },
-    { n: 'سوبرمان', m: 'أسفل الظهر', sets: '3', reps: '12', q: 'تمرين سوبرمان لتقوية الظهر superman exercise شرح' },
-    { n: 'البيربي', m: 'كارديو لكل الجسم', sets: '3', reps: '8', q: 'تمرين البيربي burpee شرح للمبتدئين في البيت' }
+    { n: 'الضغط (بوش أب)', v: '_x71MC6rKQw', m: 'صدر وكتف وترايسبس', sets: '3', reps: '8-12', q: 'تمرين الضغط push ups شرح للمبتدئين في البيت' },
+    { n: 'القرفصاء (سكوات)', v: 'cvoCFqGFpkE', m: 'أرجل ومؤخرة', sets: '3', reps: '15', q: 'تمرين القرفصاء squats شرح للمبتدئين في البيت' },
+    { n: 'الطعنات (لانجز)', v: '4sRVJUdQglI', m: 'أرجل ومؤخرة', sets: '3', reps: '10', extra: 'لكل رجل', q: 'تمرين اللانجز lunges شرح للمبتدئين في البيت' },
+    { n: 'تمرين البطن (كرنش)', v: '4_Kge9kbbtI', m: 'عضلات البطن', sets: '3', reps: '15', q: 'تمرين البطن كرنش crunches شرح للمبتدئين في البيت' },
+    { n: 'البلانك', v: 'TldvfwHQ0lw', m: 'البطن والظهر والكور', sets: '3', reps: '30', extra: 'ثانية', q: 'تمرين البلانك plank شرح للمبتدئين في البيت' },
+    { n: 'جسر المؤخرة (جلوت بريدج)', v: '8aOUY4d8BRs', m: 'المؤخرة وأسفل الظهر', sets: '3', reps: '15', q: 'تمرين جسر المؤخرة glute bridge شرح للمبتدئين في البيت' },
+    { n: 'ديبس الكرسي', v: 'E7WwqwD7NWE', m: 'الترايسبس والكتف', sets: '3', reps: '10', q: 'تمرين الترايسبس على الكرسي chair dips شرح للمبتدئين' },
+    { n: 'رفع السمانة', v: 'vDJBbKHvBEQ', m: 'السمانة (بطة الرجل)', sets: '3', reps: '20', q: 'تمرين رفع السمانة calf raises شرح' },
+    { n: 'سوبرمان', v: 'gdD9tpDNk2w', m: 'أسفل الظهر', sets: '3', reps: '12', q: 'تمرين سوبرمان لتقوية الظهر superman exercise شرح' },
+    { n: 'البيربي', v: 'yoLCyo-xxYE', m: 'كارديو لكل الجسم', sets: '3', reps: '8', q: 'تمرين البيربي burpee شرح للمبتدئين في البيت' }
   ];
 
   const SWEET_IDS = ['basbousa', 'kunafa', 'kunafa-cheese', 'baklava', 'qatayef', 'zalabia', 'balah', 'meshabbek',
@@ -581,13 +590,38 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       const rep = document.createElement('bdi'); rep.dir = 'ltr'; rep.textContent = x.reps;
       p.appendChild(rep);
       if (x.extra) p.appendChild(document.createTextNode(' ' + x.extra));
-      const a = document.createElement('a');
-      a.href = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(x.q);
-      a.target = '_blank'; a.rel = 'noopener noreferrer';
-      const play = document.createElement('span'); play.className = 'od-play'; play.setAttribute('aria-hidden', 'true');
-      a.appendChild(play);
-      a.appendChild(document.createTextNode('شوف الفيديو'));
-      d.appendChild(h); d.appendChild(p); d.appendChild(a);
+      d.appendChild(h); d.appendChild(p);
+
+      const box = document.createElement('div'); box.className = 'od-vid';
+      const poster = document.createElement('button');
+      poster.type = 'button'; poster.className = 'od-vid-poster';
+      poster.setAttribute('aria-label', 'شغّل فيديو تمرين ' + x.n);
+      const img = document.createElement('img');
+      img.loading = 'lazy'; img.decoding = 'async'; img.alt = '';
+      img.src = 'https://i.ytimg.com/vi/' + x.v + '/maxresdefault.jpg';
+      img.addEventListener('error', () => { img.src = 'https://i.ytimg.com/vi/' + x.v + '/hqdefault.jpg'; }, { once: true });
+      const badge = document.createElement('span'); badge.setAttribute('aria-hidden', 'true');
+      poster.appendChild(img); poster.appendChild(badge);
+      poster.addEventListener('click', () => {
+        const f = document.createElement('iframe');
+        f.src = 'https://www.youtube.com/embed/' + x.v + '?autoplay=1&rel=0&hl=ar';
+        f.title = x.n;
+        f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+        f.allowFullscreen = true;
+        f.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+        box.textContent = ''; box.appendChild(f);
+      });
+      box.appendChild(poster);
+      d.appendChild(box);
+
+      const note = document.createElement('p'); note.className = 'od-vid-note';
+      const link = document.createElement('a');
+      link.href = 'https://www.youtube.com/watch?v=' + x.v;
+      link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = 'افتح على يوتيوب';
+      note.appendChild(link);
+      d.appendChild(note);
+
       el.exBox.appendChild(d);
     });
   }
