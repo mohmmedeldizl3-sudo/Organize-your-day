@@ -741,30 +741,31 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     { label: 'عالي', f: 1.725 }
   ];
   // each meal: which food plays which part, as a share of that meal's calories
+  // only plain staples: chicken, meat, white rice, eggs, yogurt, vegetables and fruit
   var PLAN = {
     cut: [
-      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-boiled', 0.42], ['carb', 'baladi', 0.34], ['dairy', 'areesh', 0.14], ['veg', 'baladi-salad', 0.1]] },
-      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-grill', 0.44], ['carb', 'rice', 0.34], ['veg', 'mixed-veg', 0.14], ['fat', 'olive-oil', 0.08]] },
-      { name: 'العشاء', share: 0.24, items: [['prot', 'tuna', 0.42], ['carb', 'baladi', 0.3], ['veg', 'zucchini-sauce', 0.16], ['fat', 'olive-oil', 0.12]] },
-      { name: 'سناك', share: 0.15, items: [['prot', 'yogurt-greek', 0.34], ['carb', 'apple', 0.4], ['fat', 'almond', 0.26]] }
+      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-boiled', 0.32], ['carb', 'rice', 0.36], ['dairy', 'yogurt', 0.17], ['carb', 'banana', 0.15]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-boiled', 0.36], ['carb', 'rice', 0.6], ['veg', 'tomato', 0.04]] },
+      { name: 'العشاء', share: 0.24, items: [['prot', 'beef', 0.53], ['carb', 'rice', 0.43], ['veg', 'zucchini', 0.04]] },
+      { name: 'سناك', share: 0.15, items: [['dairy', 'yogurt', 0.49], ['carb', 'apple', 0.32], ['carb', 'orange', 0.19]] }
     ],
     keep: [
-      { name: 'الفطار', share: 0.25, items: [['prot', 'foul', 0.3], ['prot', 'egg-boiled', 0.14], ['carb', 'baladi', 0.36], ['veg', 'baladi-salad', 0.12]] },
-      { name: 'الغداء', share: 0.36, items: [['prot', 'beef-lean', 0.4], ['carb', 'roz-shaareya', 0.36], ['veg', 'mixed-veg', 0.14], ['fat', 'olive-oil', 0.08]] },
-      { name: 'العشاء', share: 0.24, items: [['prot', 'areesh', 0.28], ['prot', 'egg-boiled', 0.12], ['carb', 'baladi', 0.3], ['veg', 'okra', 0.14], ['fat', 'olive-oil', 0.08]] },
-      { name: 'سناك', share: 0.15, items: [['prot', 'yogurt', 0.34], ['carb', 'banana', 0.4], ['fat', 'almond', 0.26]] }
+      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-boiled', 0.32], ['carb', 'rice', 0.36], ['dairy', 'yogurt', 0.17], ['carb', 'banana', 0.15]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-thigh', 0.44], ['carb', 'rice', 0.52], ['veg', 'tomato', 0.04]] },
+      { name: 'العشاء', share: 0.24, items: [['prot', 'beef', 0.53], ['carb', 'rice', 0.43], ['veg', 'zucchini', 0.04]] },
+      { name: 'سناك', share: 0.15, items: [['dairy', 'yogurt', 0.43], ['carb', 'apple', 0.28], ['carb', 'grapes', 0.29]] }
     ],
     gain: [
-      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-scrambled', 0.3], ['carb', 'baladi', 0.34], ['dairy', 'domiati', 0.14], ['carb', 'banana', 0.18]] },
-      { name: 'الغداء', share: 0.36, items: [['prot', 'kofta-grill', 0.4], ['carb', 'rice', 0.38], ['veg', 'mixed-veg', 0.12], ['fat', 'olive-oil', 0.1]] },
-      { name: 'العشاء', share: 0.24, items: [['carb', 'pasta', 0.34], ['prot', 'tuna', 0.3], ['veg', 'mixed-veg', 0.12], ['fat', 'olive-oil', 0.1], ['dairy', 'parmesan', 0.06]] },
-      { name: 'سناك', share: 0.15, items: [['dairy', 'milk', 0.28], ['carb', 'dates', 0.34], ['fat', 'mixed-nuts', 0.34]] }
+      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-fried', 0.38], ['carb', 'rice', 0.33], ['dairy', 'yogurt', 0.16], ['carb', 'banana', 0.14]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-thigh', 0.44], ['carb', 'rice', 0.52], ['veg', 'tomato', 0.04]] },
+      { name: 'العشاء', share: 0.24, items: [['prot', 'beef', 0.53], ['carb', 'rice', 0.43], ['veg', 'zucchini', 0.04]] },
+      { name: 'سناك', share: 0.15, items: [['dairy', 'yogurt', 0.36], ['carb', 'banana', 0.39], ['carb', 'grapes', 0.24]] }
     ],
     muscle: [
-      { name: 'الفطار', share: 0.25, items: [['carb', 'oats', 0.32], ['prot', 'egg-boiled', 0.24], ['dairy', 'milk', 0.24], ['carb', 'banana', 0.2]] },
-      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-boiled', 0.44], ['carb', 'rice', 0.34], ['veg', 'mixed-veg', 0.14], ['fat', 'olive-oil', 0.08]] },
-      { name: 'العشاء', share: 0.24, items: [['prot', 'beef-lean', 0.34], ['carb', 'potato', 0.3], ['veg', 'peas-carrot', 0.14], ['fat', 'olive-oil', 0.1]] },
-      { name: 'سناك', share: 0.15, items: [['prot', 'yogurt-greek', 0.36], ['carb', 'apple', 0.3], ['fat', 'almond', 0.34]] }
+      { name: 'الفطار', share: 0.25, items: [['prot', 'egg-boiled', 0.32], ['carb', 'rice', 0.36], ['dairy', 'yogurt', 0.17], ['carb', 'banana', 0.15]] },
+      { name: 'الغداء', share: 0.36, items: [['prot', 'chicken-oven', 0.39], ['carb', 'rice', 0.57], ['veg', 'tomato', 0.04]] },
+      { name: 'العشاء', share: 0.24, items: [['prot', 'beef', 0.52], ['carb', 'rice', 0.42], ['veg', 'carrot', 0.06]] },
+      { name: 'سناك', share: 0.15, items: [['dairy', 'yogurt', 0.49], ['carb', 'apple', 0.32], ['carb', 'orange', 0.19]] }
     ]
   };
   var COUNT = { 'حبة': 1, 'رغيف': 1, 'قطعة': 1, 'شريحة': 1, 'كوب': 1, 'علبة': 1, 'ساندوتش': 1, 'سيخ': 1, 'كوز': 1, 'ملعقة': 1, 'طبق': 1, 'سكوب': 1, 'حفنة': 1 };
