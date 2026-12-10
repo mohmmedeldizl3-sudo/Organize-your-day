@@ -323,6 +323,8 @@ html.od-gate body { overflow: hidden; }
 .od-fb:disabled { opacity: .65; }
 .od-fb svg { width: 20px; height: 20px; flex: none; }
 .od-gate-err { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #e6a08f; }
+.od-gate-err span { display: block; }
+.od-gate-err .od-gate-raw { margin-top: 6px; font-size: 11px; line-height: 1.45; color: #8f7d6b; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-word; }
 .od-gate-err[hidden] { display: none; }
 .od-gate-local { margin: 14px auto 0; padding: 10px 4px; background: none; border: 0; color: #b9a58f; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
 .od-gate-local[hidden] { display: none; }
@@ -2379,7 +2381,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
   var app = null, auth = null, db = null, uid = null, user0 = null;
-  var muted = false, dirty = {}, timer = null, last = {}, watching = false, failed = false, entering = false;
+  var REDIRECTING = 'od-redirecting';
+  var muted = false, dirty = {}, timer = null, last = {}, watching = false, failed = false, entering = false, decided = false, errShown = false;
+  var cameBack = false;
+  try { cameBack = sessionStorage.getItem(REDIRECTING) === '1'; } catch (e) {}
 
   /* ---------------- gate ---------------- */
 
@@ -2395,7 +2400,29 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     var s = b.querySelector('span');
     if (s) s.textContent = txt;
   }
-  function gate(mode, msg) {
+  /* the friendly line, then the raw code and message in small text, and the
+     same thing in the browser console so a phone screenshot is enough to read it */
+  function showError(friendly, e) {
+    var err = $('odGateErr');
+    if (!err) return;
+    err.textContent = '';
+    var l1 = document.createElement('span');
+    l1.textContent = friendly || T('حصلت مشكلة، جرّب تاني.', 'Something went wrong. Try again.');
+    err.appendChild(l1);
+    var code = (e && e.code) || '';
+    var message = (e && e.message) || (e ? String(e) : '');
+    if (code || message) {
+      var l2 = document.createElement('span');
+      l2.className = 'od-gate-raw';
+      l2.setAttribute('dir', 'ltr');
+      l2.textContent = (code ? code + ' — ' : '') + message;
+      err.appendChild(l2);
+    }
+    err.hidden = false;
+    try { console.error('[od-auth]', code || '(no code)', message || '(no message)', e); } catch (x) {}
+  }
+
+  function gate(mode, msg, e) {
     var g = $('odGate'); if (!g) return;
     var st = $('odGateState'), btn = $('odFbBtn'), err = $('odGateErr'), loc = $('odLocal');
     g.hidden = false;
@@ -2403,15 +2430,19 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (err) { err.hidden = true; err.textContent = ''; }
     if (loc) loc.hidden = true;
     if (mode === 'login') {
+      decided = true;
       if (st) st.hidden = true;
       if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(T('متابعة بفيسبوك', 'Continue with Facebook')); }
     } else if (mode === 'busy') {
+      errShown = false;
       setState(T('بنسجل دخول…', 'Signing you in…'));
       if (btn) btn.disabled = true;
     } else if (mode === 'error') {
+      decided = true;
+      errShown = true;
       if (st) st.hidden = true;
-      if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(auth ? T('جرّب تاني', 'Try again') : T('متابعة بفيسبوك', 'Continue with Facebook')); }
-      if (err) { err.hidden = false; err.textContent = msg || T('حصلت مشكلة، جرّب تاني.', 'Something went wrong. Try again.'); }
+      if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(T('جرّب تاني', 'Try again')); }
+      showError(msg, e);
       if (loc) loc.hidden = false;
     } else {
       setState(T('بنجهّز حسابك…', 'Checking your account…'));
@@ -2423,6 +2454,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (g) g.hidden = true;
     document.documentElement.classList.remove('od-gate');
     window.odAuthReady = true;
+    decided = true;
   }
 
   function msgOf(e) {
@@ -2622,7 +2654,12 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     paint(user);
     gate('checking');
     var map = null;
-    try { map = await loadStore(); } catch (e) { map = null; }
+    try {
+      map = await Promise.race([loadStore(), wait(6000).then(function () { return null; })]);
+    } catch (e) {
+      map = null;
+      try { console.error('[od-auth] firestore read failed', (e && e.code) || '', (e && e.message) || e); } catch (x) {}
+    }
 
     if (map) {
       var local = readAll();
@@ -2653,6 +2690,8 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     uid = null;
     unpaint();
     try { sessionStorage.removeItem(SYNCED); } catch (e) {}
+    /* a null auth state must not wipe a failure message we just put up */
+    if (errShown) { decided = true; return; }
     gate('login');
   }
 
@@ -2666,25 +2705,44 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
   /* ---------------- sign in ---------------- */
 
+  function toRedirect(provider) {
+    try { sessionStorage.setItem(REDIRECTING, '1'); } catch (e) {}
+    gate('busy');
+    signInWithRedirect(auth, provider).catch(function (e2) {
+      try { sessionStorage.removeItem(REDIRECTING); } catch (x) {}
+      gate('error', msgOf(e2), e2);
+    });
+  }
+
+  /* popup first, on phones too: the redirect flow depends on storage that
+     Chrome on Android now partitions, and it comes back with nothing */
+  function signInFlow() {
+    if (!auth) {
+      gate('error', T('إعدادات Firebase لسه مش مظبوطة.', 'Firebase is not set up yet.'),
+        { code: 'auth/invalid-api-key', message: 'no auth instance' });
+      return;
+    }
+    gate('busy');
+    var provider = new FacebookAuthProvider();
+    provider.setCustomParameters({ display: 'popup' });
+    signInWithPopup(auth, provider).then(function (res) {
+      if (res && res.user) enter(res.user);
+    }).catch(function (e) {
+      var c = (e && e.code) || '';
+      try { console.error('[od-auth] signInWithPopup failed', c, (e && e.message) || e); } catch (x) {}
+      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') {
+        toRedirect(provider);
+        return;
+      }
+      if (c === 'auth/cancelled-popup-request') { gate('login'); return; }
+      if (c === 'auth/popup-closed-by-user') { gate('login'); return; }
+      gate('error', msgOf(e), e);
+    });
+  }
+
   function bind() {
     var btn = $('odFbBtn');
-    if (btn) btn.addEventListener('click', function () {
-      if (!auth) { gate('error', msgOf({ code: 'auth/invalid-api-key' })); return; }
-      gate('busy');
-      var provider = new FacebookAuthProvider();
-      provider.setCustomParameters({ display: 'popup' });
-      var mobile = /Android|iPhone|iPad|iPod|Mobile|Opera Mini/i.test(navigator.userAgent);
-      var go = mobile ? signInWithRedirect(auth, provider) : signInWithPopup(auth, provider);
-      Promise.resolve(go).catch(function (e) {
-        var c = (e && e.code) || '';
-        if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/cancelled-popup-request') {
-          signInWithRedirect(auth, provider).catch(function (e2) { gate('error', msgOf(e2)); });
-          return;
-        }
-        if (c === 'auth/popup-closed-by-user') { gate('login'); return; }
-        gate('error', msgOf(e));
-      });
-    });
+    if (btn) btn.addEventListener('click', signInFlow);
     var loc = $('odLocal');
     if (loc) loc.addEventListener('click', function () {
       try { sessionStorage.setItem('od-local-mode', '1'); } catch (e) {}
@@ -2711,17 +2769,32 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       return;
     }
 
-    getRedirectResult(auth).catch(function (e) {
-      var g = $('odGate');
-      if (g && !g.hidden) gate('error', msgOf(e));
+    getRedirectResult(auth).then(function (res) {
+      try { sessionStorage.removeItem(REDIRECTING); } catch (e) {}
+      if (res && res.user) { enter(res.user); return; }
+      if (cameBack) {
+        gate('error', T('رجعت من فيسبوك من غير ما الحساب يتفتح. جرّب تاني.', 'Came back from Facebook without a signed-in account. Try again.'),
+          { code: 'od/no-redirect-result', message: 'getRedirectResult returned no user' });
+      }
+    }).catch(function (e) {
+      try { sessionStorage.removeItem(REDIRECTING); } catch (x) {}
+      gate('error', msgOf(e), e);
     });
 
     onAuthStateChanged(auth, function (user) {
       if (user) enter(user);
       else leave();
     }, function (e) {
-      gate('error', msgOf(e));
+      gate('error', msgOf(e), e);
     });
+
+    setTimeout(function () {
+      var g = $('odGate');
+      if (!decided && g && !g.hidden) {
+        gate('error', T('التحقق من الحساب واخد وقت طويل. جرّب تاني.', 'Checking your account is taking too long. Try again.'),
+          { code: 'od/auth-timeout', message: 'no auth state after 15s' });
+      }
+    }, 15000);
   }
 
   /* the local-only escape hatch survives a reload in the same tab */
