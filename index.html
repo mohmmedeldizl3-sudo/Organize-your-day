@@ -355,6 +355,14 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
 .od-acct-id { min-width: 0; }
 .od-acct-id strong { display: block; font-size: 17px; font-weight: 600; color: #f0dcc4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .od-acct-id small { display: block; font-size: 12.5px; color: #8f7d6b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.od-photo-btn { margin-top: 10px; width: 100%; min-height: 40px; border-radius: 12px; border: 1px solid #4a3d32; background: #1f1a16; color: #e0b88f; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
+.od-photo-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.od-photo-btn:active { transform: scale(.99); }
+.od-photo-btn:disabled { opacity: .6; }
+.od-photo-btn[hidden] { display: none !important; }
+.od-photo-msg { margin: 8px 0 0; }
+.od-photo-msg.od-ok { color: #a8c49a; }
+.od-photo-msg.od-warn { color: #e6c26a; }
 .od-goal-3 { display: grid; grid-template-columns: repeat(3, 1fr); }
 .od-goal-3 button { min-width: 0; padding: 0 6px; }
 .od-sugg { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px 0 0; padding: 14px; background: #1f1a16; border: 1px solid #3a3029; border-radius: 14px; }
@@ -530,6 +538,11 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
         <small id="acctMail"></small>
       </span>
     </div>
+    <button type="button" class="od-photo-btn" id="aPhoto" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>
+      <span>تحديث الصورة</span>
+    </button>
+    <p class="od-note od-photo-msg" id="aPhotoMsg" hidden></p>
   </section>
 
   <section class="od-card" id="bodyCard">
@@ -2165,6 +2178,14 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       "Sign in again, then retry the delete",
     'اكتب وزن بين 55 و551 باوند.':
       "Enter a weight between 55 and 551 lb.",
+    'تحديث الصورة':
+      "Update my picture",
+    'بنجيب صورتك…':
+      "Fetching your picture…",
+    'اتحدثت صورتك.':
+      "Your picture is updated.",
+    'مقدرناش نجيب صورتك من فيسبوك. جرّب تاني بعد شوية.':
+      "Could not get your picture from Facebook. Try again in a moment.",
 
     'تغذية اليوم': 'Daily nutrition',
     'الملخص اليومي': "Today's summary",
@@ -2603,6 +2624,12 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
      providerData still gets us the picture from the graph endpoint, and the copy
      we saved in the account covers a provider hiccup later on */
   var profilePhoto = '';
+  var LOCAL_PHOTO = 'od-photo.v1';      /* device cache: shows the face before the account read returns */
+
+  function cachedPhoto() { try { return localStorage.getItem(LOCAL_PHOTO) || ''; } catch (e) { return ''; } }
+  function setCachedPhoto(u) {
+    try { if (u) localStorage.setItem(LOCAL_PHOTO, u); else localStorage.removeItem(LOCAL_PHOTO); } catch (e) {}
+  }
 
   function graphPhoto(user) {
     try {
@@ -2616,12 +2643,31 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     } catch (e) {}
     return '';
   }
+  /* the picture we resolved with his own token wins: Facebook hands Firebase the
+     grey silhouette when the picture is not public, and that URL loads fine */
   function photoOf(user) {
     var p = '';
     try { p = (user && user.photoURL) || ''; } catch (e) {}
-    return p || profilePhoto || graphPhoto(user) || '';
+    return cachedPhoto() || profilePhoto || p || graphPhoto(user) || '';
   }
   window.odPhotoUrl = function (user) { try { return photoOf(user); } catch (e) { return ''; } };
+
+  /* ask Facebook for the picture with the token he just signed in with. the
+     token is used once here and never stored anywhere */
+  function tokenPhoto(cred, user) {
+    var tok = (cred && cred.accessToken) || '';
+    if (!tok) return Promise.resolve('');
+    var url = 'https://graph.facebook.com/me?fields=id,name,picture.type(large)&access_token=' + encodeURIComponent(tok);
+    return fetch(url, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (d) {
+      var p = (d && d.picture && d.picture.data && d.picture.data.url) || '';
+      if (!p) return '';
+      profilePhoto = p;
+      setCachedPhoto(p);
+      try { paint(user0 || user || {}); } catch (e) {}
+      try { saveProfile(user0 || user || {}); } catch (e) {}
+      return p;
+    }).catch(function () { return ''; });
+  }
 
   function loadProfile() {
     if (!uid || !db) return Promise.resolve('');
@@ -2739,6 +2785,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     muted = true;
     KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     try { localStorage.removeItem(TS_KEY); } catch (e) {}
+    try { localStorage.removeItem(LOCAL_PHOTO); } catch (e) {}
     muted = false;
     dirty = {};
   }
@@ -3096,7 +3143,22 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       .catch(function (e) { return { ok: false, code: (e && e.code) || '', message: (e && e.message) || String(e) }; });
   }
 
-  window.odAuth = { signOut: function () { return doSignOut(); }, deleteAccount: deleteAccount, reauth: reauth };
+  /* the token only exists at sign-in, so this gets a fresh one without signing out */
+  function refreshPhoto() {
+    var u = (auth && auth.currentUser) || user0;
+    if (!auth || !u) return Promise.resolve({ ok: false, code: 'od/not-signed-in' });
+    var provider = new FacebookAuthProvider();
+    provider.setCustomParameters({ display: 'popup' });
+    return reauthenticateWithPopup(u, provider).then(function (res) {
+      return tokenPhoto(res && res.credential, (res && res.user) || u).then(function (p) {
+        return { ok: !!p, code: p ? '' : 'od/no-picture' };
+      });
+    }).catch(function (e) {
+      return { ok: false, code: (e && e.code) || '', message: (e && e.message) || String(e) };
+    });
+  }
+
+  window.odAuth = { signOut: function () { return doSignOut(); }, deleteAccount: deleteAccount, reauth: reauth, refreshPhoto: refreshPhoto };
 
   async function doSignOut() {
     try { await Promise.race([flush(), wait(2000)]); } catch (e) {}
@@ -3129,7 +3191,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     var provider = new FacebookAuthProvider();
     provider.setCustomParameters({ display: 'popup' });
     signInWithPopup(auth, provider).then(function (res) {
-      if (res && res.user) enter(res.user);
+      if (res && res.user) {
+        enter(res.user);
+        tokenPhoto(res.credential, res.user);
+      }
     }).catch(function (e) {
       var c = (e && e.code) || '';
       try { console.error('[od-auth] signInWithPopup failed', c, (e && e.message) || e); } catch (x) {}
@@ -3174,7 +3239,11 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
     getRedirectResult(auth).then(function (res) {
       try { sessionStorage.removeItem(REDIRECTING); } catch (e) {}
-      if (res && res.user) { enter(res.user); return; }
+      if (res && res.user) {
+        enter(res.user);
+        tokenPhoto(res.credential, res.user);
+        return;
+      }
       if (cameBack) {
         gate('error', T('رجعت من فيسبوك من غير ما الحساب يتفتح. جرّب تاني.', 'Came back from Facebook without a signed-in account. Try again.'),
           { code: 'od/no-redirect-result', message: 'getRedirectResult returned no user' });
@@ -3379,7 +3448,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       pic.textContent = (name || '?').trim().charAt(0).toUpperCase();
     }
     var signedIn = !!u;
-    ['aSignOut', 'delCard'].forEach(function (id) {
+    ['aSignOut', 'delCard', 'aPhoto'].forEach(function (id) {
       var el = $(id);
       if (el) el.hidden = !signedIn;
     });
@@ -3477,6 +3546,25 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       else { try { localStorage.setItem(K_GOAL, String(s.kcal)); } catch (e) {} }
       var ok = $('aApplied');
       if (ok) { ok.hidden = false; ok.textContent = T('اتحفظت كهدفك اليومي: ' + s.kcal + ' سعرة.', 'Saved as your daily goal: ' + s.kcal + ' kcal.'); }
+    });
+
+    var ph = $('aPhoto');
+    if (ph) ph.addEventListener('click', function () {
+      if (!window.odAuth || !odAuth.refreshPhoto) return;
+      ph.disabled = true;
+      var msg = $('aPhotoMsg');
+      if (msg) { msg.hidden = false; msg.className = 'od-note od-photo-msg'; msg.textContent = T('بنجيب صورتك…', 'Fetching your picture…'); }
+      Promise.resolve(odAuth.refreshPhoto()).then(function (r) {
+        ph.disabled = false;
+        if (r && r.ok) {
+          if (msg) { msg.className = 'od-note od-photo-msg od-ok'; msg.textContent = T('اتحدثت صورتك.', 'Your picture is updated.'); }
+          if (window.odAuthUser) { try { paintUser(window.odAuthUser); } catch (e) {} }
+        } else if (msg) {
+          msg.className = 'od-note od-photo-msg od-warn';
+          msg.textContent = T('مقدرناش نجيب صورتك من فيسبوك. جرّب تاني بعد شوية.', 'Could not get your picture from Facebook. Try again in a moment.')
+            + (r && r.code ? ' (' + r.code + ')' : '');
+        }
+      });
     });
 
     var so = $('aSignOut');
