@@ -346,6 +346,37 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
 .od-sync { margin: 0 0 12px; font-size: 12.5px; color: #8f7d6b; }
 .od-sync[hidden] { display: none; }
 </style>
+<style>
+/* ---- account page ---- */
+.od-acct { padding: 14px 16px; }
+.od-acct-top { display: flex; align-items: center; gap: 12px; }
+.od-acct-pic { width: 54px; height: 54px; flex: none; border-radius: 50%; overflow: hidden; background: #2a221c; border: 1px solid #4a3d32; display: grid; place-items: center; font-size: 20px; font-weight: 600; color: #e0b88f; }
+.od-acct-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.od-acct-id { min-width: 0; }
+.od-acct-id strong { display: block; font-size: 17px; font-weight: 600; color: #f0dcc4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.od-acct-id small { display: block; font-size: 12.5px; color: #8f7d6b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.od-goal-3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+.od-goal-3 button { min-width: 0; padding: 0 6px; }
+.od-sugg { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 14px 0 0; padding: 14px; background: #1f1a16; border: 1px solid #3a3029; border-radius: 14px; }
+.od-sugg small { font-size: 11.5px; color: #c3ad95; }
+.od-sugg strong { font-size: 34px; line-height: 1.1; font-weight: 600; color: #e0b88f; }
+.od-math { margin-top: 12px; }
+#aApply { margin-top: 12px; width: 100%; }
+.od-danger { border-color: #6b3f36; }
+.od-danger h2 { color: #e08a7a; }
+.od-danger-btn { width: 100%; min-height: 46px; margin-top: 10px; border-radius: 12px; border: 1px solid #6b3f36; background: #2b211d; color: #e08a7a; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-danger-btn:active { transform: scale(.99); }
+.od-danger-btn:disabled { opacity: .6; }
+.od-danger-ask { margin-top: 12px; border: 1px solid #6b3f36; background: #2b211d; border-radius: 12px; padding: 12px; }
+.od-danger-ask p { margin: 0 0 10px; font-size: 13px; line-height: 1.65; color: #e6c26a; }
+#delMsg { white-space: pre-line; }
+#delReauth { margin-top: 10px; width: 100%; }
+
+/* hidden must win over the card padding */
+.od-danger[hidden], .od-acct[hidden], .od-danger-ask[hidden], .od-warn[hidden], .od-bk-ok[hidden] { display: none !important; }
+.od-applied { margin: 10px 0 0; font-size: 13px; color: #a8c49a; }
+
+</style>
 </head>
 <body>
 <div class="od-app">
@@ -443,7 +474,7 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
     <div class="od-hday" id="hDay" hidden></div>
     <h3 class="od-h3">الوزن</h3>
     <div class="od-wbig">
-      <strong id="wNow">—</strong><small>كجم</small><span id="wDelta"></span>
+      <strong id="wNow">—</strong><small id="wUnit">كجم</small><span id="wDelta"></span>
     </div>
     <div class="od-wchart" id="wChart"></div>
     <div class="od-row od-wrow">
@@ -463,7 +494,7 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
     <p class="od-note">اختار هدفك واكتب وزنك وطولك وسنك، والبرنامج يحسبلك سعراتك في اليوم والبروتين والكارب والدهون، ويعملك يوم أكل كامل من نفس جدول الأكل اللي فوق.</p>
     <div class="od-goal od-goal-4" id="dGoals" role="group" aria-label="هدفك"></div>
     <div class="od-dgrid">
-      <label class="od-field"><span>الوزن (كجم)</span><input class="od-input" id="dW" type="number" inputmode="decimal" min="25" max="250" step="0.5"></label>
+      <label class="od-field"><span id="dWLabel">الوزن (كجم)</span><input class="od-input" id="dW" type="number" inputmode="decimal" min="25" max="250" step="0.5"></label>
       <label class="od-field"><span>الطول (سم)</span><input class="od-input" id="dH" type="number" inputmode="numeric" min="100" max="230" step="1"></label>
       <label class="od-field"><span>العمر (سنة)</span><input class="od-input" id="dA" type="number" inputmode="numeric" min="10" max="90" step="1"></label>
     </div>
@@ -491,16 +522,74 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
 
   </div>
 <div class="od-pane" data-pane="settings">
+  <section class="od-card od-acct">
+    <div class="od-acct-top">
+      <span class="od-acct-pic" id="acctPic" aria-hidden="true"></span>
+      <span class="od-acct-id">
+        <strong id="acctName">—</strong>
+        <small id="acctMail"></small>
+      </span>
+    </div>
+  </section>
+
+  <section class="od-card" id="bodyCard">
+    <h2>بياناتك</h2>
+    <p class="od-note">الأرقام دي هي اللي بنحسب بيها سعراتك، وبتتحفظ في حسابك.</p>
+    <div class="od-dgrid">
+      <label class="od-field"><span id="aWLabel">الوزن (كجم)</span><input class="od-input" id="aW" type="number" inputmode="decimal" step="0.5" min="25" max="600"></label>
+      <label class="od-field"><span>الطول (سم)</span><input class="od-input" id="aH" type="number" inputmode="numeric" step="1" min="100" max="230"></label>
+      <label class="od-field"><span>السن (سنة)</span><input class="od-input" id="aA" type="number" inputmode="numeric" step="1" min="10" max="90"></label>
+    </div>
+    <div class="od-goal" id="aSex" role="group" aria-label="الجنس"></div>
+    <div class="od-goal" id="aUnit" role="group" aria-label="الوحدة"></div>
+  </section>
+
+  <section class="od-card" id="goalCard">
+    <h2>هدفك</h2>
+    <div class="od-goal od-goal-3" id="aGoal" role="group" aria-label="هدفك"></div>
+    <div class="od-sugg">
+      <small>السعرات المقترحة ليك</small>
+      <strong><bdi id="aSugg">0</bdi></strong>
+      <small>سعرة في اليوم</small>
+    </div>
+    <p class="od-note od-math" id="aMath"></p>
+    <button type="button" class="od-primary" id="aApply">خليها هدفي اليومي</button>
+    <p class="od-bk-ok" id="aApplied" hidden></p>
+  </section>
+
   <section class="od-card" id="settingsCard">
-    <h2>الإعدادات</h2>
+    <h2>اللغة</h2>
     <p class="od-note">اختار لغة التطبيق. التغيير بيتحفظ لوحده.</p>
     <div class="od-goal" id="langChips" role="group" aria-label="اللغة">
       <button type="button" data-lang="ar" class="is-on">العربية</button>
       <button type="button" data-lang="en">English</button>
     </div>
   </section>
+
+
   <p class="od-foot" id="foot"></p>
-  </div>
+
+  <button type="button" class="od-out" id="aSignOut">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h9"/></svg>
+    <span>تسجيل الخروج</span>
+  </button>
+
+  <section class="od-card od-danger" id="delCard">
+    <h2>حذف حسابي وبياناتي</h2>
+    <p class="od-note">بيمسح كل حاجة من حسابك على Firebase، ويقفل حساب الدخول بتاعك، ويخرجك من التطبيق. مفيش رجوع بعد كده.</p>
+    <button type="button" class="od-danger-btn" id="delBtn">حذف حسابي وبياناتي</button>
+    <div class="od-danger-ask" id="delAsk" hidden>
+      <p id="delAskTxt">هيتمسح نهائياً: كل الوجبات والمياه والوزن والإعدادات اللي في حسابك، وحساب الدخول نفسه، وهتخرج من التطبيق. مفيش نسخة ترجعها بعد كده.</p>
+      <div class="od-row">
+        <button type="button" class="od-danger-btn" id="delYes">أيوه، احذف كل حاجة</button>
+        <button type="button" class="od-ghost" id="delNo">إلغاء</button>
+      </div>
+    </div>
+    <p class="od-warn" id="delMsg" hidden></p>
+    <button type="button" class="od-ghost" id="delReauth" hidden>سجل دخول تاني وجرب الحذف</button>
+  </section>
+</div>
+
 <nav class="od-tabs" role="tablist" aria-label="التنقل">
   <button type="button" role="tab" data-tab="today" class="is-on" aria-selected="true">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg>
@@ -1323,7 +1412,55 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     });
     return step;
   }
-  numField(el.w, 'w', 25, 250);
+  // weight is stored in kg and shown in whichever unit he picked
+  function wUnit() { return (window.odUnits && odUnits.get()) ? odUnits.get() : 'kg'; }
+  function wShow(kg) { return window.odUnits ? odUnits.toShow(kg) : kg; }
+  function wKg(v) { return window.odUnits ? odUnits.toKg(v) : v; }
+  function paintWeight() {
+    if (!el.w) return;
+    el.w.value = wShow(state.w);
+    el.w.step = wUnit() === 'lb' ? '1' : '0.5';
+    el.w.min = wUnit() === 'lb' ? '55' : '25';
+    el.w.max = wUnit() === 'lb' ? '551' : '250';
+    var lab = document.getElementById('dWLabel');
+    if (lab) lab.textContent = wUnit() === 'lb' ? 'الوزن (باوند)' : 'الوزن (كجم)';
+  }
+  if (el.w) {
+    el.w.addEventListener('input', function () {
+      var v = parseFloat(el.w.value);
+      if (!isFinite(v)) return;
+      var kg = wKg(v);
+      if (!(kg >= 25 && kg <= 250)) return;
+      state.w = Math.round(kg * 10) / 10;
+      save(); render();
+    });
+    el.w.addEventListener('change', function () {
+      var v = parseFloat(el.w.value);
+      var kg = wKg(isFinite(v) ? v : state.w);
+      state.w = clamp(Math.round(kg * 10) / 10, 25, 250);
+      paintWeight();
+      save(); render();
+    });
+  }
+  // the account page changes od-diet.v1 behind this card's back: re-read and redraw
+  window.odDiet = {
+    sync: function () {
+      try {
+        var again = JSON.parse(localStorage.getItem(KEY) || 'null');
+        if (again && typeof again === 'object') {
+          GOALS.forEach(function (g) { if (g.id === again.goal) state.goal = g.id; });
+          if (again.sex === 'f' || again.sex === 'm') state.sex = again.sex;
+          if (isFinite(again.w) && again.w >= 25 && again.w <= 250) state.w = again.w;
+          if (isFinite(again.h) && again.h >= 100 && again.h <= 230) state.h = again.h;
+          if (isFinite(again.age) && again.age >= 10 && again.age <= 90) state.age = again.age;
+          if (isFinite(again.act) && again.act >= 1.2 && again.act <= 1.73) state.act = again.act;
+        }
+      } catch (e) {}
+      paintWeight();
+      render();
+    }
+  };
+  paintWeight();
   numField(el.h, 'h', 100, 230);
   numField(el.age, 'age', 10, 90);
 
@@ -1628,11 +1765,15 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       var diet = load(KEY_DIET, null);
       if (diet && typeof diet.w === 'number' && isFinite(diet.w)) last = diet.w;
     }
-    $('wNow').textContent = last === null ? '—' : (Math.round(last * 10) / 10).toString();
+    var uLbl = $('wUnit');
+    var uLb = !!(window.odUnits && odUnits.get() === 'lb');
+    if (uLbl) uLbl.textContent = uLb ? 'باوند' : 'كجم';
+    $('wNow').textContent = last === null ? '—' : (window.odUnits ? odUnits.toShow(last) : Math.round(last * 10) / 10).toString();
     var dl = $('wDelta');
     if (arr.length >= 2) {
-      var diff = Math.round((arr[arr.length - 1].w - arr[0].w) * 10) / 10;
-      dl.innerHTML = '<bdi dir="ltr">' + (diff > 0 ? '+' : '') + diff + '</bdi> كجم من ' + dayOf(arr[0].d).getDate() + ' ' + MON[dayOf(arr[0].d).getMonth()];
+      var diffKg = Math.round((arr[arr.length - 1].w - arr[0].w) * 10) / 10;
+      var diff = window.odUnits ? Math.round(odUnits.toShow(Math.abs(diffKg)) * 10) / 10 * (diffKg < 0 ? -1 : 1) : diffKg;
+      dl.innerHTML = '<bdi dir="ltr">' + (diff > 0 ? '+' : '') + diff + '</bdi> ' + (uLb ? 'باوند' : 'كجم') + ' من ' + dayOf(arr[0].d).getDate() + ' ' + MON[dayOf(arr[0].d).getMonth()];
       dl.className = diff > 0 ? 'is-up' : '';
     } else { dl.textContent = ''; dl.className = ''; }
 
@@ -1677,11 +1818,11 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     var t1 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     t1.setAttribute('x', pts[0][0].toFixed(1)); t1.setAttribute('y', Math.max(10, pts[0][1] - 9).toFixed(1));
     t1.setAttribute('fill', '#8f7d6b'); t1.setAttribute('font-size', '9'); t1.setAttribute('text-anchor', 'start');
-    t1.textContent = arr[0].w + '';
+    t1.textContent = (window.odUnits ? odUnits.toShow(arr[0].w) : arr[0].w) + '';
     var t2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
     t2.setAttribute('x', pts[pts.length - 1][0].toFixed(1)); t2.setAttribute('y', Math.max(10, pts[pts.length - 1][1] - 9).toFixed(1));
     t2.setAttribute('fill', '#e0b88f'); t2.setAttribute('font-size', '9'); t2.setAttribute('text-anchor', 'end');
-    t2.textContent = arr[arr.length - 1].w + '';
+    t2.textContent = (window.odUnits ? odUnits.toShow(arr[arr.length - 1].w) : arr[arr.length - 1].w) + '';
     svg.appendChild(t1); svg.appendChild(t2);
     pts.forEach(function (p, i) {
       if (i !== pts.length - 1 && i !== 0) return;
@@ -1692,12 +1833,15 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     });
     box.appendChild(svg);
   }
+  window.odWeightRefresh = function () { try { renderWeight(); } catch (e) {} };
 
   function saveWeight() {
     var inp = $('wInput'), note = $('wNote');
+    var lbNow = !!(window.odUnits && odUnits.get() === 'lb');
     var v = parseFloat(String(inp.value).replace(/,/g, '.'));
+    if (isFinite(v) && window.odUnits) v = odUnits.toKg(v);
     if (!isFinite(v) || v < 25 || v > 250) {
-      note.textContent = 'اكتب وزن بين 25 و250 كجم.';
+      note.textContent = lbNow ? 'اكتب وزن بين 55 و551 باوند.' : 'اكتب وزن بين 25 و250 كجم.';
       note.className = 'od-warn';
       return;
     }
@@ -1709,9 +1853,9 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     save(KEY_W, arr);
     inp.value = '';
     note.className = 'od-note';
-    note.textContent = 'اتسجل وزن النهاردة: ' + v + ' كجم.';
+    note.textContent = 'اتسجل وزن النهاردة: ' + (lbNow ? odUnits.toShow(v) : v) + ' ' + (lbNow ? 'باوند' : 'كجم') + '.';
     var dw = $('dW');
-    if (dw) { dw.value = v; dw.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (dw) { dw.value = (window.odUnits ? odUnits.toShow(v) : v); dw.dispatchEvent(new Event('input', { bubbles: true })); }
     renderHist();
   }
 
@@ -1981,6 +2125,47 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   try { var v = localStorage.getItem(KEY); if (v === 'en' || v === 'ar') lang = v; } catch (e) {}
 
   var DICT = {
+    'بياناتك':
+      "Your details",
+    'الأرقام دي هي اللي بنحسب بيها سعراتك، وبتتحفظ في حسابك.':
+      "These numbers are what the calorie maths uses, and they are saved in your account.",
+    'الوزن (باوند)':
+      "Weight (lb)",
+    'السن (سنة)':
+      "Age (years)",
+    'الجنس':
+      "Sex",
+    'الوحدة':
+      "Unit",
+    'باوند':
+      "lb",
+    'السعرات المقترحة ليك':
+      "Suggested calories for you",
+    'خليها هدفي اليومي':
+      "Make this my daily goal",
+    'الوضع':
+      "Theme",
+    'ليلي على الأساس، ونهاري لو بتحب الخلفية الفاتحة.':
+      "Dark by default, light if you prefer a pale background.",
+    'ليلي':
+      "Dark",
+    'نهاري':
+      "Light",
+    'تسجيل الخروج':
+      "Sign out",
+    'حذف حسابي وبياناتي':
+      "Delete my account and data",
+    'بيمسح كل حاجة من حسابك على Firebase، ويقفل حساب الدخول بتاعك، ويخرجك من التطبيق. مفيش رجوع بعد كده.':
+      "Deletes everything in your Firebase account, closes your sign-in account and signs you out. It cannot be undone.",
+    'هيتمسح نهائياً: كل الوجبات والمياه والوزن والإعدادات اللي في حسابك، وحساب الدخول نفسه، وهتخرج من التطبيق. مفيش نسخة ترجعها بعد كده.':
+      "This deletes for good: every meal, water, weight and setting in your account, and the sign-in account itself, and signs you out. There is no copy to restore.",
+    'أيوه، احذف كل حاجة':
+      "Yes, delete everything",
+    'سجل دخول تاني وجرب الحذف':
+      "Sign in again, then retry the delete",
+    'اكتب وزن بين 55 و551 باوند.':
+      "Enter a weight between 55 and 551 lb.",
+
     'تغذية اليوم': 'Daily nutrition',
     'الملخص اليومي': "Today's summary",
     'السعرات الحرارية': 'Calories',
@@ -2143,6 +2328,9 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   }
 
   var RULES = [
+    [/^([+-]?[\d.,]+) باوند من (.+)$/, function (m, a, b) { return a + ' lb since ' + dm(b); }],
+    [/^باوند من (.+)$/, function (m, b) { return 'lb since ' + dm(b); }],
+    [/^اتسجل وزن النهاردة: ([\d.,]+) باوند\.$/, "Today's weight saved: $1 lb."],
     [/^([\d.,]+) سعرة$/, '$1 kcal'],
     [/^([\d.,]+) جم$/, '$1 g'],
     [/^([\d.,]+) كجم$/, '$1 kg'],
@@ -2247,16 +2435,10 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
         b.addEventListener('click', function () {
           var next = b.getAttribute('data-lang');
           if (next === lang) return;
+          /* the language is device-only: write it and reload. nothing is pushed,
+             nothing is read back from the account, so no copy can undo it. */
           try { localStorage.setItem(KEY, next); } catch (e) {}
-          /* save it in the account before leaving: a debounced write loses the
-             race when the page reloads a moment later */
-          var go = function () { location.reload(); };
-          var left = false;
-          var once = function () { if (!left) { left = true; go(); } };
-          if (window.odPushNow) {
-            try { Promise.resolve(window.odPushNow(KEY)).then(once, once); } catch (e) { once(); }
-            setTimeout(once, 1500);
-          } else once();
+          location.reload();
         });
       });
     }
@@ -2264,7 +2446,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
 
   window.odLang = lang;
   window.odTr = tr;
-  window.odApplyTree = function () { try { applyTree(document.body); } catch (e) {} };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
@@ -2355,7 +2536,20 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   });
   /* no flash of the wrong language: translate the sign-in screen the moment it
      exists, long before the Firebase modules finish loading */
-  try { if (window.odLang === 'en' && window.odApplyTree) odApplyTree(); } catch (e) {}
+  try {
+    if (window.odLang === 'en' && window.odTr) {
+      var g0 = document.getElementById('odGate');
+      if (g0) {
+        var w0 = document.createTreeWalker(g0, NodeFilter.SHOW_TEXT, null), n0;
+        while ((n0 = w0.nextNode())) {
+          var t0 = n0.nodeValue;
+          if (!t0 || !/[؀-ۿ]/.test(t0)) continue;
+          var r0 = window.odTr(t0);
+          if (r0 !== null) n0.nodeValue = r0;
+        }
+      }
+    }
+  } catch (e) {}
   setTimeout(function () {
     var g = document.getElementById('odGate');
     if (!g || g.hidden || window.odAuthReady) return;
@@ -2384,7 +2578,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
   var CFG = window.OD_FIREBASE_CONFIG || {};
   var EN = window.odLang === 'en';
-  var KEYS = ['nutri-log.v2', 'nutri-goal.v1', 'nutri-water.v1', 'od-diet.v1', 'od-weight.v1', 'od-lang.v1', 'od-units.v1', 'od-theme.v1'];
+  /* the language (and the theme) are properties of the phone, not of the account:
+     they live in localStorage only and never touch Firestore */
+  var KEYS = ['nutri-log.v2', 'nutri-goal.v1', 'nutri-water.v1', 'od-diet.v1', 'od-weight.v1', 'od-units.v1'];
   var SAVED = 'od-account';          // marks a device that signed in before
   var SYNCED = 'od-synced';          // one reload per sign-in, no more
 
@@ -2717,7 +2913,13 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     }
 
     if (map) {
-      var again = await applyHydration(map, user);
+      var again = false;
+      try { again = await applyHydration(map, user); }
+      catch (e) {
+        again = false;
+        try { console.error('[od-auth] hydration failed', (e && e.code) || '', (e && e.message) || e); } catch (x) {}
+        retryHydrate();
+      }
       if (again) { entering = false; return; }
     } else {
       /* the read failed: stay un-hydrated (no writes at all) and try again later */
@@ -2954,6 +3156,316 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     else boot();
   }
 })();
+</script>
+<script>
+(function () {
+  'use strict';
+  var K = 'od-units.v1';
+  function get() {
+    try { return localStorage.getItem(K) === 'lb' ? 'lb' : 'kg'; } catch (e) { return 'kg'; }
+  }
+  function set(u) {
+    try { localStorage.setItem(K, u === 'lb' ? 'lb' : 'kg'); } catch (e) {}
+  }
+  /* every weight in the app is stored in kg; these two convert for the screen only */
+  function toShow(kg) {
+    var v = Number(kg);
+    if (!isFinite(v)) return 0;
+    return get() === 'lb' ? Math.round(v * 22.0462) / 10 : Math.round(v * 10) / 10;
+  }
+  function toKg(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return NaN;
+    return get() === 'lb' ? n / 2.20462 : n;
+  }
+  function label() {
+    var en = window.odLang === 'en';
+    if (get() === 'lb') return en ? 'lb' : 'باوند';
+    return en ? 'kg' : 'كجم';
+  }
+  window.odUnits = { get: get, set: set, toShow: toShow, toKg: toKg, label: label };
+})();
+
+</script>
+<script>
+(function () {
+  'use strict';
+
+  var EN = window.odLang === 'en';
+  function T(ar, en) { return EN ? en : ar; }
+  function $(id) { return document.getElementById(id); }
+
+  var K_DIET = 'od-diet.v1', K_GOAL = 'nutri-goal.v1', K_UNIT = 'od-units.v1';
+  var GOALS = [
+    { id: 'cut', ar: 'تخسيس', en: 'Lose weight', adj: -0.2, pct: '20', dir: -1 },
+    { id: 'keep', ar: 'تثبيت', en: 'Maintain', adj: 0, pct: '0', dir: 0 },
+    { id: 'gain', ar: 'زيادة وزن', en: 'Gain weight', adj: 0.15, pct: '15', dir: 1 },
+    { id: 'muscle', ar: 'بناء عضل', en: 'Build muscle', adj: 0.1, pct: '10', dir: 1, hidden: true }
+  ];
+
+  /* ---------- body data (od-diet.v1, shared with the diet card) ---------- */
+
+  function dietObj() {
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(K_DIET) || 'null'); } catch (e) {}
+    if (!o || typeof o !== 'object') o = {};
+    if (o.sex !== 'm' && o.sex !== 'f') o.sex = 'm';
+    if (!(isFinite(o.w) && o.w >= 25 && o.w <= 250)) o.w = 80;
+    if (!(isFinite(o.h) && o.h >= 100 && o.h <= 230)) o.h = 175;
+    if (!(isFinite(o.age) && o.age >= 10 && o.age <= 90)) o.age = 25;
+    if (!(isFinite(o.act) && o.act >= 1.2 && o.act <= 1.73)) o.act = 1.55;
+    if (o.goal !== 'cut' && o.goal !== 'keep' && o.goal !== 'gain' && o.goal !== 'muscle') o.goal = 'cut';
+    return o;
+  }
+  function saveDiet(o) {
+    try { localStorage.setItem(K_DIET, JSON.stringify(o)); } catch (e) {}
+    if (window.odDiet && odDiet.sync) { try { odDiet.sync(); } catch (e) {} }
+  }
+  function goalObj(id) {
+    for (var i = 0; i < GOALS.length; i++) if (GOALS[i].id === id) return GOALS[i];
+    return GOALS[0];
+  }
+
+  function unit() { return (window.odUnits && odUnits.get()) ? odUnits.get() : 'kg'; }
+  function toShow(kg) { return window.odUnits ? odUnits.toShow(kg) : kg; }
+  function toKg(v) { return window.odUnits ? odUnits.toKg(v) : v; }
+  function unitWord() { return unit() === 'lb' ? T('باوند', 'lb') : T('كجم', 'kg'); }
+
+  /* ---------- the arithmetic ---------- */
+
+  function suggest() {
+    var d = dietObj(), g = goalObj(d.goal);
+    var bmr = 10 * d.w + 6.25 * d.h - 5 * d.age + (d.sex === 'm' ? 5 : -161);
+    var tdee = bmr * d.act;
+    var raw = tdee * (1 + g.adj);
+    var floor = d.sex === 'm' ? 1500 : 1200;
+    var kcal = Math.max(raw, floor);
+    return { d: d, g: g, bmr: bmr, tdee: tdee, raw: raw, kcal: Math.round(kcal), floored: kcal !== raw, floor: floor };
+  }
+
+  function mathLine(s) {
+    var d = s.d, g = s.g;
+    var sign = d.sex === 'm' ? ' + 5' : ' − 161';
+    var w = Math.round(d.w * 10) / 10;
+    var head = T('الحساب: ', 'The maths: ');
+    var a = '10×' + w + ' + 6.25×' + d.h + ' − 5×' + d.age + sign + ' = ' + Math.round(s.bmr) + T(' سعرة راحة', ' kcal at rest');
+    var b = T('، ×', ', ×') + d.act + T(' للحركة = ', ' for activity = ') + Math.round(s.tdee);
+    var c;
+    if (g.dir < 0) c = T('، ناقص ', ', minus ') + g.pct + T('٪ = ', '% = ') + s.kcal;
+    else if (g.dir > 0) c = T('، زايد ', ', plus ') + g.pct + T('٪ = ', '% = ') + s.kcal;
+    else c = T('، من غير زيادة ولا نقص = ', ', no change = ') + s.kcal;
+    var tail = T(' سعرة في اليوم.', ' kcal a day.');
+    var extra = s.floored ? T(' (دي أقل حاجة آمنة، والحساب طلع ' + Math.round(s.raw) + ')', ' (that is the safe floor; the maths gave ' + Math.round(s.raw) + ')') : '';
+    var kgNote = unit() === 'lb' ? T(' الوزن في الحساب بالكيلو.', ' The weight in the maths is in kg.') : '';
+    return head + a + b + c + tail + extra + kgNote;
+  }
+
+  /* ---------- painting ---------- */
+
+  function chips(box, items, isOn, onPick, attr) {
+    if (!box) return;
+    box.textContent = '';
+    items.forEach(function (it) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = it.label;
+      if (attr) b.setAttribute(attr, it.k);
+      if (isOn(it)) b.className = 'is-on';
+      b.addEventListener('click', function () { onPick(it); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderBody() {
+    var d = dietObj();
+    if ($('aW')) $('aW').value = toShow(d.w);
+    if ($('aH')) $('aH').value = d.h;
+    if ($('aA')) $('aA').value = d.age;
+    if ($('aWLabel')) $('aWLabel').textContent = T('الوزن (' + unitWord() + ')', 'Weight (' + unitWord() + ')');
+    chips($('aSex'), [{ k: 'm', label: T('ذكر', 'Male') }, { k: 'f', label: T('أنثى', 'Female') }],
+      function (it) { return it.k === dietObj().sex; },
+      function (it) { var o = dietObj(); o.sex = it.k; saveDiet(o); renderAll(); }, 'data-sex');
+    chips($('aUnit'), [{ k: 'kg', label: T('كجم', 'kg') }, { k: 'lb', label: T('باوند', 'lb') }],
+      function (it) { return it.k === unit(); },
+      function (it) {
+        if (window.odUnits) odUnits.set(it.k);
+        if (window.odWeightRefresh) { try { odWeightRefresh(); } catch (e) {} }
+        renderAll();
+      }, 'data-unit');
+  }
+
+  function renderGoal() {
+    var d = dietObj();
+    chips($('aGoal'), GOALS.filter(function (g) { return !g.hidden; }).map(function (g) { return { k: g.id, label: T(g.ar, g.en) }; }),
+      function (it) { return it.k === dietObj().goal; },
+      function (it) { var o = dietObj(); o.goal = it.k; saveDiet(o); renderAll(); }, 'data-goal');
+    var s = suggest();
+    if ($('aSugg')) $('aSugg').textContent = s.kcal;
+    if ($('aMath')) $('aMath').textContent = mathLine(s);
+  }
+
+  function paintUser(u) {
+    var pic = $('acctPic'), nm = $('acctName'), ml = $('acctMail');
+    if (!pic) return;
+    var name = (u && u.displayName) || (u && u.email ? String(u.email).split('@')[0] : '');
+    var mail = (u && u.email) || '';
+    nm.textContent = name || T('مش مسجل دخول', 'Not signed in');
+    ml.textContent = mail || T('سجل دخول علشان بياناتك تتحفظ في حسابك', 'Sign in so your data is saved in your account');
+    pic.textContent = '';
+    if (u && u.photoURL) {
+      var im = document.createElement('img');
+      im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = u.photoURL;
+      pic.appendChild(im);
+    } else {
+      pic.textContent = (name || '?').trim().charAt(0).toUpperCase();
+    }
+    var signedIn = !!u;
+    ['aSignOut', 'delCard'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.hidden = !signedIn;
+    });
+  }
+  window.odAccountPaint = paintUser;
+
+  function renderAll() {
+    renderBody();
+    renderGoal();
+  }
+
+  /* ---------- delete ---------- */
+
+  function delMsg(text, code) {
+    var m = $('delMsg');
+    if (!m) return;
+    m.textContent = text || '';
+    if (code) {
+      var s = document.createElement('span');
+      s.className = 'od-gate-raw';
+      s.setAttribute('dir', 'ltr');
+      s.textContent = code;
+      m.appendChild(document.createElement('br'));
+      m.appendChild(s);
+    }
+    m.hidden = !text;
+  }
+
+  function busy(on) {
+    var y = $('delYes');
+    if (y) { y.disabled = on; y.textContent = on ? T('بنمسح…', 'Deleting…') : T('أيوه، احذف كل حاجة', 'Yes, delete everything'); }
+  }
+
+  function runDelete() {
+    if (!window.odAuth || !odAuth.deleteAccount) {
+      delMsg(T('مفيش حساب مسجل دخول على الجهاز ده.', 'No signed-in account on this device.'));
+      return;
+    }
+    busy(true);
+    delMsg(T('بنمسح بياناتك وحسابك…', 'Deleting your data and your account…'));
+    Promise.resolve(odAuth.deleteAccount()).then(function (r) {
+      busy(false);
+      if (!r || r.ok) return;                       /* the page reloads by itself */
+      if (r.code === 'auth/requires-recent-login') {
+        delMsg(T('Firebase محتاج تسجيل دخول جديد قبل الحذف. اضغط «سجل دخول تاني» تحت، وبعدها اضغط «احذف كل حاجة» تاني.', 'Firebase needs a fresh sign-in before it will delete the account. Tap "Sign in again" below, then tap delete once more.'), r.code);
+        if ($('delReauth')) $('delReauth').hidden = false;
+        return;
+      }
+      if (r.stage === 'firestore') {
+        delMsg(T('مقدرناش نمسح البيانات من حسابك. جرّب تاني.', 'Could not delete the saved data. Try again.'), (r.code || '') + (r.message ? ' — ' + r.message : ''));
+        return;
+      }
+      delMsg(T('مقدرناش نقفل حساب الدخول. جرّب تاني.', 'Could not delete the sign-in account. Try again.'), (r.code || '') + (r.message ? ' — ' + r.message : ''));
+    });
+  }
+
+  function boot() {
+    if (!$('acctPic')) return;
+    if (window.odWeightRefresh) { try { odWeightRefresh(); } catch (e) {} }
+    if (window.odDiet && odDiet.sync) { try { odDiet.sync(); } catch (e) {} }
+    renderAll();
+    if (window.odAuthUser) paintUser(window.odAuthUser);
+
+    var w = $('aW'), h = $('aH'), a = $('aA');
+    function bodyEdit(input, key, min, max, conv) {
+      if (!input) return;
+      input.addEventListener('input', function () {
+        var v = parseFloat(input.value);
+        if (!isFinite(v)) return;
+        var kg = conv ? toKg(v) : v;
+        if (!isFinite(kg)) return;
+        if (kg < min || kg > max) return;
+        var o = dietObj(); o[key] = kg; saveDiet(o);
+        renderGoal();
+      });
+      input.addEventListener('change', function () {
+        var v = parseFloat(input.value);
+        var kg = conv ? toKg(v) : v;
+        if (isFinite(kg)) {
+          if (kg < min) kg = min;
+          if (kg > max) kg = max;
+          var o = dietObj(); o[key] = kg; saveDiet(o);
+        }
+        renderAll();
+      });
+    }
+    bodyEdit(w, 'w', 25, 250, true);
+    bodyEdit(h, 'h', 100, 230, false);
+    bodyEdit(a, 'age', 10, 90, false);
+
+    var ap = $('aApply');
+    if (ap) ap.addEventListener('click', function () {
+      var s = suggest();
+      if (window.OD && OD.setData) OD.setData({ goal: s.kcal });
+      else { try { localStorage.setItem(K_GOAL, String(s.kcal)); } catch (e) {} }
+      var ok = $('aApplied');
+      if (ok) { ok.hidden = false; ok.textContent = T('اتحفظت كهدفك اليومي: ' + s.kcal + ' سعرة.', 'Saved as your daily goal: ' + s.kcal + ' kcal.'); }
+    });
+
+    var so = $('aSignOut');
+    if (so) so.addEventListener('click', function () {
+      if (window.odAuth && odAuth.signOut) odAuth.signOut();
+    });
+
+    var d1 = $('delBtn'), ask = $('delAsk');
+    if (d1 && ask) d1.addEventListener('click', function () {
+      ask.hidden = false; d1.hidden = true; delMsg('');
+      if ($('delReauth')) $('delReauth').hidden = true;
+    });
+    var dn = $('delNo');
+    if (dn && ask) dn.addEventListener('click', function () {
+      ask.hidden = true; if (d1) d1.hidden = false; delMsg('');
+    });
+    var dy = $('delYes');
+    if (dy) dy.addEventListener('click', runDelete);
+    var re = $('delReauth');
+    if (re) re.addEventListener('click', function () {
+      if (!window.odAuth || !odAuth.reauth) return;
+      re.disabled = true;
+      delMsg(T('بنسجل دخول تاني…', 'Signing in again…'));
+      Promise.resolve(odAuth.reauth()).then(function (r) {
+        re.disabled = false;
+        if (r && r.ok) {
+          re.hidden = true;
+          delMsg(T('تمام. اضغط «احذف كل حاجة» تاني.', 'Done. Tap delete again.'));
+        } else {
+          delMsg(T('تسجيل الدخول التاني ماحصلش. جرّب تاني.', 'The second sign-in did not go through. Try again.'), (r && r.code) || '');
+        }
+      });
+    });
+
+    /* keep the page fresh when he lands on it */
+    var bar = document.querySelector('.od-tabs');
+    if (bar) bar.addEventListener('click', function () {
+      setTimeout(function () {
+        var p = document.querySelector('.od-pane[data-pane="settings"]');
+        if (p && p.className.indexOf('is-on') >= 0) renderAll();
+      }, 30);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
 </script>
 </body>
 </html>
