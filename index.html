@@ -2699,7 +2699,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, GoogleAuthProvider, FacebookAuthProvider, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, signInWithPopup, signInWithCredential, GoogleAuthProvider, FacebookAuthProvider, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, deleteDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 (function () {
@@ -3218,8 +3218,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (cameBack) {
       cameBack = false;
       try { sessionStorage.removeItem(REDIRECTING); } catch (e) {}
-      gate('notice', T('مفيش حساب اتفتح. اضغط «متابعة بجوجل» وجرّب تاني.',
-        'No account was signed in. Tap "Continue with Google" and try again.'));
+      gate('notice', NO_ACCOUNT_MSG);
       return;
     }
     gate('login');
@@ -3289,19 +3288,104 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     });
   }
 
-  /* Google is the sign-in people see. A phone browser blocks the popup, so the
-     redirect flow is the one used, and getRedirectResult in boot() finishes the
-     job when the page comes back. */
+  /* Google is the sign-in people see. The popup is the primary path: the whole
+     exchange stays in one window and never touches the firebaseapp.com iframe that
+     a phone browser can block. The redirect flow stays as the fallback for the one
+     case where the browser refuses the popup, and getRedirectResult in boot()
+     finishes that one when the page comes back. */
+  var NO_ACCOUNT_MSG = T('مفيش حساب اتفتح. اضغط «متابعة بجوجل» وجرّب تاني.',
+    'No account was signed in. Tap "Continue with Google" and try again.');
+
   function signInFlow() {
     if (!auth) {
       gate('error', T('إعدادات Firebase لسه مش مظبوطة.', 'Firebase is not set up yet.'),
         { code: 'auth/invalid-api-key', message: 'no auth instance' });
       return;
     }
+    gate('busy');
     var provider = new GoogleAuthProvider();
     try { provider.setCustomParameters({ prompt: 'select_account' }); } catch (e) {}
-    toRedirect(provider);
+    signInWithPopup(auth, provider).then(function (res) {
+      if (res && res.user) { enter(res.user); return; }
+      gate('notice', NO_ACCOUNT_MSG);
+    }).catch(function (e) {
+      var c = (e && e.code) || '';
+      try { console.error('[od-auth] signInWithPopup failed', c, (e && e.message) || e); } catch (x) {}
+      if (c === 'auth/popup-blocked') { toRedirect(provider); return; }
+      if (c === 'auth/popup-closed-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') {
+        gate('notice', NO_ACCOUNT_MSG);
+        return;
+      }
+      gate('error', msgOf(e), e);
+    });
   }
+
+  /* ---------------- Google Identity Services: prepared, dormant ----------------
+
+     Nothing here runs today. GOOGLE_CLIENT_ID is a placeholder, gisReady() is
+     false, no script is fetched, and no code path calls startGis(), so the file
+     behaves exactly as it does without this block.
+
+     To switch it on if the popup keeps failing on his phone:
+       1. paste the Web client ID from Google Cloud console into GOOGLE_CLIENT_ID
+          (same project, the OAuth client whose origin is his github.io page),
+       2. make signInFlow() call startGis() first and fall back to the popup.
+     The id token from accounts.google.com is exchanged with
+     GoogleAuthProvider.credential + signInWithCredential, so the uid, the data
+     and every rule below stay exactly the same. */
+  var GOOGLE_CLIENT_ID = 'PASTE_WEB_CLIENT_ID';
+  var gisLoading = null;
+  function gisReady() {
+    return !!GOOGLE_CLIENT_ID && String(GOOGLE_CLIENT_ID).indexOf('PASTE') !== 0;
+  }
+  function loadGis() {
+    if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
+    if (gisLoading) return gisLoading;
+    gisLoading = new Promise(function (res, rej) {
+      var sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true; sc.defer = true;
+      sc.onload = function () { res(); };
+      sc.onerror = function () {
+        gisLoading = null;
+        rej({ code: 'od/gis-load-failed', message: 'accounts.google.com/gsi/client did not load' });
+      };
+      document.head.appendChild(sc);
+    });
+    return gisLoading;
+  }
+  function startGis() {
+    if (!gisReady()) return Promise.resolve({ ok: false, code: 'od/gis-no-client-id' });
+    if (!auth) return Promise.resolve({ ok: false, code: 'auth/invalid-api-key' });
+    gate('busy');
+    return loadGis().then(function () {
+      return new Promise(function (res) {
+        var done = false;
+        window.google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          ux_mode: 'popup',
+          callback: function (resp) {
+            if (done) return;
+            done = true;
+            if (!resp || !resp.credential) { gate('notice', NO_ACCOUNT_MSG); res({ ok: false, code: 'od/gis-no-credential' }); return; }
+            var cred = GoogleAuthProvider.credential(resp.credential);
+            signInWithCredential(auth, cred).then(function (r) {
+              if (r && r.user) enter(r.user);
+              res({ ok: true });
+            }).catch(function (e) {
+              gate('error', msgOf(e), e);
+              res({ ok: false, code: (e && e.code) || 'od/gis-signin-failed' });
+            });
+          }
+        });
+        window.google.accounts.id.prompt();
+      });
+    }).catch(function (e) {
+      gate('error', msgOf(e), e);
+      return { ok: false, code: (e && e.code) || 'od/gis-failed' };
+    });
+  }
+  window.odGisSignIn = startGis;
 
   function bind() {
     var btn = $('odGgBtn');
@@ -3338,8 +3422,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       /* nothing came back: he closed the Google window. Show the sign-in screen
          again, never a spinner that never ends */
       if (cameBack) {
-        gate('notice', T('مفيش حساب اتفتح. اضغط «متابعة بجوجل» وجرّب تاني.',
-          'No account was signed in. Tap "Continue with Google" and try again.'));
+        gate('notice', NO_ACCOUNT_MSG);
         return;
       }
       if (!decided) gate('login');
@@ -3347,8 +3430,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       try { sessionStorage.removeItem(REDIRECTING); } catch (x) {}
       var c = (e && e.code) || '';
       if (c === 'auth/redirect-cancelled-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') {
-        gate('notice', T('مفيش حساب اتفتح. اضغط «متابعة بجوجل» وجرّب تاني.',
-          'No account was signed in. Tap "Continue with Google" and try again.'));
+        gate('notice', NO_ACCOUNT_MSG);
         return;
       }
       gate('error', msgOf(e), e);
