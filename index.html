@@ -225,11 +225,6 @@ textarea.od-input { resize: vertical; }
 .od-hday li:last-child { border-bottom: 0; }
 .od-hday li bdi { color: #b9a58f; font-size: 12px; }
 .od-h3 { font-size: 15px; font-weight: 600; color: #f0dcc4; margin: 22px 0 8px; }
-.od-wbig { display: flex; align-items: baseline; gap: 6px; }
-.od-wbig strong { font-size: 30px; color: #f6e6d0; font-weight: 600; line-height: 1.1; }
-.od-wbig small { font-size: 12px; color: #b9a58f; }
-.od-wbig span { margin-inline-start: auto; font-size: 12px; color: #a8c49a; }
-.od-wbig span.is-up { color: #e6c26a; }
 .od-wchart { margin-top: 6px; min-height: 84px; }
 .od-wchart svg { display: block; width: 100%; height: 84px; }
 .od-wrow { margin-top: 10px; }
@@ -317,11 +312,11 @@ html.od-gate body { overflow: hidden; }
 .od-gate-state { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin: 0 0 14px; font-size: 15px; color: #d8bf9f; }
 .od-spin { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid #4a3d32; border-top-color: #e0b88f; animation: odspin .8s linear infinite; }
 @keyframes odspin { to { transform: rotate(360deg); } }
-.od-fb { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 999px; background: #1877f2; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.od-fb[hidden] { display: none; }
-.od-fb:active { transform: scale(.985); }
-.od-fb:disabled { opacity: .65; }
-.od-fb svg { width: 20px; height: 20px; flex: none; }
+.od-gg { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 999px; background: #f2efe9; color: #1b1713; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-gg[hidden] { display: none; }
+.od-gg:active { transform: scale(.985); }
+.od-gg:disabled { opacity: .65; }
+.od-gg svg { width: 20px; height: 20px; flex: none; }
 .od-gate-err { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #e6a08f; }
 .od-gate-err span { display: block; }
 .od-gate-err .od-gate-raw { margin-top: 6px; font-size: 11px; line-height: 1.45; color: #8f7d6b; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; word-break: break-word; }
@@ -334,15 +329,9 @@ html.od-gate body { overflow: hidden; }
 .od-head .od-avatar { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; overflow: hidden; border: 1px solid #4a3d32; background: #2a221c; color: #e0b88f; font: inherit; font-size: 13px; font-weight: 600; display: grid; place-items: center; cursor: pointer; }
 .od-head .od-avatar[hidden] { display: none; }
 .od-head .od-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.od-who { display: flex; align-items: center; gap: 11px; padding: 12px 14px; margin: 0 0 14px; background: #241e19; border: 1px solid #3a3029; border-radius: 14px; }
-.od-who-pic { width: 42px; height: 42px; flex: none; border-radius: 50%; overflow: hidden; background: #2a221c; color: #e0b88f; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
-.od-who-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.od-who-txt { min-width: 0; }
-.od-who-txt strong { display: block; font-size: 15px; font-weight: 600; color: #f0dcc4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.od-who-txt small { display: block; font-size: 12px; color: #8f7d6b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .od-out { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 14px; background: #241e19; border: 1px solid #3a3029; border-radius: 14px; color: #e6a08f; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .od-out svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
+html[dir="ltr"] .od-out { text-align: left; }
 .od-sync { margin: 0 0 12px; font-size: 12.5px; color: #8f7d6b; }
 .od-sync[hidden] { display: none; }
 </style>
@@ -386,6 +375,26 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
 .od-danger[hidden], .od-acct[hidden], .od-danger-ask[hidden], .od-warn[hidden], .od-bk-ok[hidden] { display: none !important; }
 .od-applied { margin: 10px 0 0; font-size: 13px; color: #a8c49a; }
 
+.od-acct-prov { display: block; font-size: 11px; color: #8f7d6b; margin-top: 3px; }
+
+</style>
+<style>
+/* weight chart: three numbers, range chips, taller plot */
+.od-wtop { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin: 10px 0 2px; }
+.od-wtop > div { background: #1f1a16; border: 1px solid #3a3029; border-radius: 12px; padding: 8px 4px 7px; text-align: center; }
+.od-wtop span { display: block; font-size: 10px; line-height: 1.35; color: #8f7d6b; margin-bottom: 4px; min-height: 27px; }
+.od-wtop strong { display: block; font-size: 15px; font-weight: 600; color: #f0dcc4; line-height: 1.2; }
+.od-wtop strong i { font-style: normal; font-size: 9.5px; font-weight: 400; color: #8f7d6b; margin-inline-start: 4px; }
+.od-wrange { margin: 10px 0 0; }
+.od-wchart { margin-top: 6px; min-height: 0; }
+.od-wchart svg { display: block; width: 100%; height: 150px; }
+.od-wchart p { margin: 6px 0 0; }
+/* one quiet meal reminder at the top of اليوم */
+.od-remind { border-color: #4a3d32; }
+.od-remind p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #f0dcc4; }
+.od-remind-btn { width: 100%; min-height: 42px; border-radius: 12px; border: 1px solid #4a3d32; background: #1f1a16; color: #e0b88f; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-remind-btn:active { transform: scale(.99); }
+.od-remind[hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -398,6 +407,11 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
       <p>تغذية اليوم</p>
     </div>
   </header>
+  <section class="od-card od-remind" id="odRemind" hidden>
+    <p id="odRemindTxt"></p>
+    <button type="button" class="od-remind-btn" id="odRemindBtn">سجلها دلوقتي</button>
+  </section>
+
 
   <section class="od-card">
     <h2>الملخص اليومي</h2>
@@ -483,8 +497,14 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
     <p class="od-hlegend"><span>اضغط على أي يوم تشوف أكل إيه</span><span>الخط المتقطع = هدفك</span><bdi id="hRange"></bdi></p>
     <div class="od-hday" id="hDay" hidden></div>
     <h3 class="od-h3">الوزن</h3>
-    <div class="od-wbig">
-      <strong id="wNow">—</strong><small id="wUnit">كجم</small><span id="wDelta"></span>
+    <div class="od-wtop">
+      <div><span>الوزن الحالي</span><strong id="wNow">—</strong></div>
+      <div><span>الفرق من أول تسجيل</span><strong id="wFirst">—</strong></div>
+      <div><span>آخر 7 أيام</span><strong id="w7">—</strong></div>
+    </div>
+    <div class="od-goal" id="wRange" role="group" aria-label="مدة الرسم">
+      <button type="button" data-r="30" class="is-on">30 يوم</button>
+      <button type="button" data-r="90">90 يوم</button>
     </div>
     <div class="od-wchart" id="wChart"></div>
     <div class="od-row od-wrow">
@@ -538,6 +558,7 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
       <span class="od-acct-id">
         <strong id="acctName">—</strong>
         <small id="acctMail"></small>
+        <small class="od-acct-prov" id="acctProv" hidden></small>
       </span>
     </div>
     <div class="od-photo-row" id="aPhotoRow" hidden>
@@ -1774,6 +1795,20 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     return arr;
   }
 
+  var wRangeDays = 30;
+  function wT(ar, en) { return (window.odLang === 'en') ? en : ar; }
+  function wLb() { return !!(window.odUnits && odUnits.get() === 'lb'); }
+  function wU() { return wLb() ? 'باوند' : 'كجم'; }
+  function wShow1(kg) {
+    var v = window.odUnits ? odUnits.toShow(kg) : kg;
+    return Math.round(v * 10) / 10;
+  }
+  function wDeltaHtml(kg) {
+    if (kg === null || typeof kg !== 'number' || !isFinite(kg)) return '—';
+    var d = wShow1(Math.abs(kg)) * (kg < 0 ? -1 : 1);
+    var s = (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(1);
+    return '<bdi dir="ltr">' + s + '</bdi><i>' + wU() + '</i>';
+  }
   function renderWeight() {
     var box = $('wChart');
     if (!box) return;
@@ -1783,75 +1818,125 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       var diet = load(KEY_DIET, null);
       if (diet && typeof diet.w === 'number' && isFinite(diet.w)) last = diet.w;
     }
-    var uLbl = $('wUnit');
-    var uLb = !!(window.odUnits && odUnits.get() === 'lb');
-    if (uLbl) uLbl.textContent = uLb ? 'باوند' : 'كجم';
-    $('wNow').textContent = last === null ? '—' : (window.odUnits ? odUnits.toShow(last) : Math.round(last * 10) / 10).toString();
-    var dl = $('wDelta');
-    if (arr.length >= 2) {
-      var diffKg = Math.round((arr[arr.length - 1].w - arr[0].w) * 10) / 10;
-      var diff = window.odUnits ? Math.round(odUnits.toShow(Math.abs(diffKg)) * 10) / 10 * (diffKg < 0 ? -1 : 1) : diffKg;
-      dl.innerHTML = '<bdi dir="ltr">' + (diff > 0 ? '+' : '') + diff + '</bdi> ' + (uLb ? 'باوند' : 'كجم') + ' من ' + dayOf(arr[0].d).getDate() + ' ' + MON[dayOf(arr[0].d).getMonth()];
-      dl.className = diff > 0 ? 'is-up' : '';
-    } else { dl.textContent = ''; dl.className = ''; }
+    var now = $('wNow');
+    if (now) {
+      now.innerHTML = last === null ? '—'
+        : '<bdi dir="ltr">' + wShow1(last) + '</bdi><i>' + wU() + '</i>';
+    }
+
+    /* change since the first entry */
+    var fEl = $('wFirst');
+    if (fEl) fEl.innerHTML = arr.length >= 2 ? wDeltaHtml(arr[arr.length - 1].w - arr[0].w) : '—';
+
+    /* change over the last 7 days: newest entry against the newest one at
+       least 7 days old, so a quiet week reads as «—» instead of a fake zero */
+    var s7 = $('w7');
+    if (s7) {
+      var cut7 = ts(todayKey()) - 7 * 86400000, base7 = null, i7;
+      for (i7 = 0; i7 < arr.length; i7++) { if (ts(arr[i7].d) <= cut7) base7 = arr[i7]; }
+      s7.innerHTML = (base7 && arr.length) ? wDeltaHtml(arr[arr.length - 1].w - base7.w) : '—';
+    }
 
     box.textContent = '';
-    if (arr.length < 2) {
-      var p = document.createElement('p'); p.className = 'od-note';
-      p.textContent = arr.length ? 'سجل الوزن مرة كمان في يوم تاني علشان يظهرلك الخط.' : 'لسه مفيش وزن مسجل. اكتب وزنك تحت واضغط «سجل الوزن».';
-      box.appendChild(p);
+    if (!arr.length) {
+      var p0 = document.createElement('p');
+      p0.className = 'od-note';
+      p0.textContent = wT('لسه مفيش قياسات', 'No measurements yet');
+      box.appendChild(p0);
       return;
     }
-    var w = box.clientWidth || 280, h = 84, pad = 10;
-    var vals = arr.map(function (x) { return x.w; });
+    var cut = ts(todayKey()) - (wRangeDays - 1) * 86400000;
+    var shown = arr.filter(function (x) { return ts(x.d) >= cut; });
+    if (!shown.length) shown = [arr[arr.length - 1]];
+
+    var w = box.clientWidth || 300, h = 150;
+    var padL = 26, padR = 10, padT = 20, padB = 22;
+    var vals = shown.map(function (x) { return x.w; });
     var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals);
-    if (mx - mn < 1) { var mid = (mx + mn) / 2; mn = mid - 0.5; mx = mid + 0.5; }
-    var span = mx - mn;
-    var pts = arr.map(function (x, i) {
-      var px = pad + (arr.length === 1 ? 0 : i / (arr.length - 1)) * (w - pad * 2);
-      var py = (h - 14) - ((x.w - mn) / span) * (h - 28) + 6;
-      return [px, py];
-    });
-    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    if (mx - mn < 1) { var mid = (mx + mn) / 2; mn = mid - 0.6; mx = mid + 0.6; }
+    var span = (mx - mn) || 1;
+    var t0 = Math.max(cut, ts(shown[0].d));
+    var tEnd = Math.max(ts(todayKey()), ts(shown[shown.length - 1].d));
+    function xAt(d) {
+      if (shown.length === 1) return padL + (w - padL - padR) / 2;
+      var k = (ts(d) - t0) / ((tEnd - t0) || 1);
+      return padL + k * (w - padL - padR);
+    }
+    function yAt(v) { return padT + (1 - (v - mn) / span) * (h - padT - padB); }
+    var pts = shown.map(function (x) { return [xAt(x.d), yAt(x.w)]; });
+
+    var NS = 'http://www.w3.org/2000/svg';
+    function el(name, attrs) {
+      var n = document.createElementNS(NS, name);
+      for (var k in attrs) { if (Object.prototype.hasOwnProperty.call(attrs, k)) n.setAttribute(k, attrs[k]); }
+      return n;
+    }
+    var svg = el('svg', { viewBox: '0 0 ' + w + ' ' + h, width: w, height: h, 'aria-hidden': 'true' });
     svg.style.direction = 'ltr';
-    svg.setAttribute('width', w); svg.setAttribute('height', h);
-    var area = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    svg.appendChild(el('line', { x1: padL, y1: h - padB, x2: w - padR, y2: h - padB, stroke: '#3a3029', 'stroke-width': '1' }));
+
+    /* a soft band for the top and bottom value of the window */
     var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
-    area.setAttribute('d', line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + h + ' L' + pts[0][0].toFixed(1) + ' ' + h + ' Z');
-    area.setAttribute('fill', '#e0b88f14');
-    var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    path.setAttribute('d', line);
-    path.setAttribute('fill', 'none');
-    path.setAttribute('stroke', '#e0b88f');
-    path.setAttribute('stroke-width', '2');
-    path.setAttribute('stroke-linejoin', 'round');
-    path.setAttribute('stroke-linecap', 'round');
-    var base = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-    base.setAttribute('x1', '0'); base.setAttribute('y1', h - 1);
-    base.setAttribute('x2', w); base.setAttribute('y2', h - 1);
-    base.setAttribute('stroke', '#3a3029'); base.setAttribute('stroke-width', '1');
-    svg.appendChild(base);
-    svg.appendChild(area); svg.appendChild(path);
-    var t1 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    t1.setAttribute('x', pts[0][0].toFixed(1)); t1.setAttribute('y', Math.max(10, pts[0][1] - 9).toFixed(1));
-    t1.setAttribute('fill', '#8f7d6b'); t1.setAttribute('font-size', '9'); t1.setAttribute('text-anchor', 'start');
-    t1.textContent = (window.odUnits ? odUnits.toShow(arr[0].w) : arr[0].w) + '';
-    var t2 = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-    t2.setAttribute('x', pts[pts.length - 1][0].toFixed(1)); t2.setAttribute('y', Math.max(10, pts[pts.length - 1][1] - 9).toFixed(1));
-    t2.setAttribute('fill', '#e0b88f'); t2.setAttribute('font-size', '9'); t2.setAttribute('text-anchor', 'end');
-    t2.textContent = (window.odUnits ? odUnits.toShow(arr[arr.length - 1].w) : arr[arr.length - 1].w) + '';
-    svg.appendChild(t1); svg.appendChild(t2);
-    pts.forEach(function (p, i) {
-      if (i !== pts.length - 1 && i !== 0) return;
-      var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      c.setAttribute('cx', p[0].toFixed(1)); c.setAttribute('cy', p[1].toFixed(1));
-      c.setAttribute('r', '3.5'); c.setAttribute('fill', i === pts.length - 1 ? '#f6e6d0' : '#c98a62');
-      svg.appendChild(c);
+    if (pts.length > 1) {
+      svg.appendChild(el('path', {
+        d: line + ' L' + pts[pts.length - 1][0].toFixed(1) + ' ' + (h - padB) + ' L' + pts[0][0].toFixed(1) + ' ' + (h - padB) + ' Z',
+        fill: '#e0b88f14'
+      }));
+      svg.appendChild(el('path', {
+        d: line, fill: 'none', stroke: '#e0b88f', 'stroke-width': '2',
+        'stroke-linejoin': 'round', 'stroke-linecap': 'round'
+      }));
+    }
+    /* a flat line still shows as a line, never as an error */
+    var dots = pts.length <= 16 ? pts : [pts[0], pts[pts.length - 1]];
+    dots.forEach(function (p, i) {
+      var isLast = (p === pts[pts.length - 1]);
+      svg.appendChild(el('circle', {
+        cx: p[0].toFixed(1), cy: p[1].toFixed(1), r: isLast ? '4' : '2.6',
+        fill: isLast ? '#f6e6d0' : '#c98a62'
+      }));
     });
+    /* the top and bottom of the window, as numbers */
+    var tMax = el('text', { x: 2, y: 12, fill: '#8f7d6b', 'font-size': '9' });
+    tMax.textContent = String(wShow1(mx));
+    var tMin = el('text', { x: 2, y: h - padB - 4, fill: '#8f7d6b', 'font-size': '9' });
+    tMin.textContent = String(wShow1(mn));
+    svg.appendChild(tMax); svg.appendChild(tMin);
+    /* first and last date under the axis */
+    function dLbl(k) { var d = dayOf(k); return d.getDate() + '/' + (d.getMonth() + 1); }
+    var d1 = el('text', { x: pts[0][0].toFixed(1), y: h - 6, fill: '#8f7d6b', 'font-size': '9', 'text-anchor': 'start' });
+    d1.textContent = dLbl(shown[0].d);
+    svg.appendChild(d1);
+    if (shown.length > 1) {
+      var d2 = el('text', { x: pts[pts.length - 1][0].toFixed(1), y: h - 6, fill: '#8f7d6b', 'font-size': '9', 'text-anchor': 'end' });
+      d2.textContent = dLbl(shown[shown.length - 1].d);
+      svg.appendChild(d2);
+    }
     box.appendChild(svg);
+
+    if (shown.length === 1) {
+      var p1 = document.createElement('p');
+      p1.className = 'od-note';
+      p1.textContent = wT('سجل وزنك تاني بعد كام يوم', 'Log your weight again in a few days');
+      box.appendChild(p1);
+    }
   }
   window.odWeightRefresh = function () { try { renderWeight(); } catch (e) {} };
+  (function bindWeightRange() {
+    var row = $('wRange');
+    if (!row) return;
+    var btns = row.querySelectorAll('button');
+    Array.prototype.forEach.call(btns, function (b) {
+      b.addEventListener('click', function () {
+        wRangeDays = parseInt(b.getAttribute('data-r'), 10) || 30;
+        Array.prototype.forEach.call(btns, function (x) {
+          x.className = (x === b) ? 'is-on' : '';
+          x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+        });
+        renderWeight();
+      });
+    });
+  })();
 
   function saveWeight() {
     var inp = $('wInput'), note = $('wNote');
@@ -2077,7 +2162,10 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     }
 
 
-    window.odProgressRefresh = renderHist;
+    window.odProgressRefresh = function () {
+      renderHist();
+      if (window.odWeightRefresh) { try { window.odWeightRefresh(); } catch (e) {} }
+    };
     window.odDecorateRow = decorateRow;
     if (window.OD && OD.render) { try { OD.render(); } catch (e) {} }
     renderHist();
@@ -2143,6 +2231,12 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   try { var v = localStorage.getItem(KEY); if (v === 'en' || v === 'ar') lang = v; } catch (e) {}
 
   var DICT = {
+    'الوزن الحالي': 'Current weight',
+    'الفرق من أول تسجيل': 'Since first entry',
+    'آخر 7 أيام': 'Last 7 days',
+    '30 يوم': '30 days',
+    '90 يوم': '90 days',
+    'سجلها دلوقتي': 'Log it now',
     'بياناتك':
       "Your details",
     'الأرقام دي هي اللي بنحسب بيها سعراتك، وبتتحفظ في حسابك.':
@@ -2195,8 +2289,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       "Fetching your picture…",
     'اتحدثت صورتك.':
       "Your picture is updated.",
-    'مقدرناش نجيب صورتك من فيسبوك. جرّب تاني بعد شوية.':
-      "Could not get your picture from Facebook. Try again in a moment.",
 
     'تغذية اليوم': 'Daily nutrition',
     'الملخص اليومي': "Today's summary",
@@ -2538,9 +2630,14 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     <h1 dir="ltr">Organize your day</h1>
     <p class="od-gate-sub" data-ar="سجّل دخول بحسابك علشان وجباتك وتمارينك وإعداداتك تتحفظ وتفضل معاك على أي موبايل." data-en="Sign in so your meals, workouts and settings are saved and follow you to any phone.">سجّل دخول بحسابك علشان وجباتك وتمارينك وإعداداتك تتحفظ وتفضل معاك على أي موبايل.</p>
     <p class="od-gate-state" id="odGateState"><span class="od-spin" aria-hidden="true"></span><span id="odGateStateTxt" data-ar="بنجهّز حسابك…" data-en="Checking your account…">بنجهّز حسابك…</span></p>
-    <button type="button" class="od-fb" id="odFbBtn" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.49-3.92 3.77-3.92 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22C18.34 21.24 22 17.08 22 12.06z"/></svg>
-      <span data-ar="متابعة بفيسبوك" data-en="Continue with Facebook">متابعة بفيسبوك</span>
+    <button type="button" class="od-gg" id="odGgBtn" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M23.5 12.27c0-.79-.07-1.54-.2-2.27H12v4.51h6.47a5.53 5.53 0 0 1-2.4 3.63v3h3.88c2.27-2.09 3.55-5.17 3.55-8.87z"/>
+        <path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.95-2.91l-3.88-3c-1.08.72-2.45 1.15-4.07 1.15-3.13 0-5.78-2.11-6.73-4.95H1.28v3.09A12 12 0 0 0 12 24z"/>
+        <path fill="#FBBC05" d="M5.27 14.29a7.2 7.2 0 0 1 0-4.58V6.62H1.28a12 12 0 0 0 0 10.76l3.99-3.09z"/>
+        <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.44-3.44A11.97 11.97 0 0 0 1.28 6.62l3.99 3.09C6.22 6.86 8.87 4.75 12 4.75z"/>
+      </svg>
+      <span data-ar="متابعة بجوجل" data-en="Continue with Google">متابعة بجوجل</span>
     </button>
     <p class="od-gate-err" id="odGateErr" hidden></p>
     <button type="button" class="od-gate-local" id="odLocal" hidden data-ar="افتح التطبيق من غير حساب (بياناتك هتفضل على الجهاز ده لوحده)" data-en="Open without an account (data stays on this device only)">افتح التطبيق من غير حساب (بياناتك هتفضل على الجهاز ده لوحده)</button>
@@ -2585,7 +2682,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   setTimeout(function () {
     var g = document.getElementById('odGate');
     if (!g || g.hidden || window.odAuthReady) return;
-    var btn = document.getElementById('odFbBtn');
+    var btn = document.getElementById('odGgBtn');
     if (btn && !btn.hidden) return;
     var st = document.getElementById('odGateState');
     var err = document.getElementById('odGateErr');
@@ -2602,7 +2699,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, signInWithPopup, FacebookAuthProvider, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, GoogleAuthProvider, FacebookAuthProvider, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, deleteDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 (function () {
@@ -2631,9 +2728,8 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
   /* ---------------- the profile picture ---------------- */
 
-  /* Facebook's own URL is the best copy; when Firebase gives us none, the uid in
-     providerData still gets us the picture from the graph endpoint, and the copy
-     we saved in the account covers a provider hiccup later on */
+  /* the copy in his account, or one he uploaded, wins; the provider's own
+     picture URL (Google hands us one) is the starting point */
   var profilePhoto = '';
   var LOCAL_PHOTO = 'od-photo.v1';      /* device cache: shows the face before the account read returns */
 
@@ -2643,7 +2739,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   }
 
   /* his own photo first: the device cache, then the copy in his account, and only
-     then whatever the provider handed us (which may be Facebook's grey silhouette) */
+     then the picture URL the provider handed us */
   function photoOf(user) {
     var p = '';
     try { p = (user && user.photoURL) || ''; } catch (e) {}
@@ -2652,7 +2748,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   window.odPhotoUrl = function (user) { try { return photoOf(user); } catch (e) { return ''; } };
 
   /* a photo he picked on his own phone: it goes in the same two places the
-     Facebook one would, and it wins over every remote source */
+     provider picture would, and it wins over every remote source */
   window.odSetPhoto = function (dataUrl) {
     if (!dataUrl || String(dataUrl).indexOf('data:image/') !== 0) {
       return Promise.resolve({ ok: false, code: 'od/bad-photo' });
@@ -2682,7 +2778,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (t) t.textContent = txt;
   }
   function btnLabel(txt) {
-    var b = $('odFbBtn');
+    var b = $('odGgBtn');
     if (!b) return;
     var s = b.querySelector('span');
     if (s) s.textContent = txt;
@@ -2711,7 +2807,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
   function gate(mode, msg, e) {
     var g = $('odGate'); if (!g) return;
-    var st = $('odGateState'), btn = $('odFbBtn'), err = $('odGateErr'), loc = $('odLocal');
+    var st = $('odGateState'), btn = $('odGgBtn'), err = $('odGateErr'), loc = $('odLocal');
     g.hidden = false;
     document.documentElement.classList.add('od-gate');
     if (err) { err.hidden = true; err.textContent = ''; }
@@ -2719,7 +2815,13 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (mode === 'login') {
       decided = true;
       if (st) st.hidden = true;
-      if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(T('متابعة بفيسبوك', 'Continue with Facebook')); }
+      if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(T('متابعة بجوجل', 'Continue with Google')); }
+    } else if (mode === 'notice') {
+      /* a cancel, not a failure: the sign-in button is back, with one calm line */
+      decided = true;
+      if (st) st.hidden = true;
+      if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(T('متابعة بجوجل', 'Continue with Google')); }
+      if (err && msg) { err.hidden = false; err.textContent = msg; }
     } else if (mode === 'busy') {
       errShown = false;
       setState(T('بنسجل دخول…', 'Signing you in…'));
@@ -2756,7 +2858,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       return T('مفيش نت. وصّل النت وجرّب تاني.', 'No internet. Connect and try again.');
     }
     if (c === 'auth/operation-not-allowed') {
-      return T('تسجيل الدخول بفيسبوك مش مفعّل في Firebase.', 'Facebook sign-in is not enabled in Firebase.');
+      return T('تسجيل الدخول بجوجل مش مفعّل في Firebase.', 'Google sign-in is not enabled in Firebase.');
+    }
+    if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') {
+      return T('المتصفح منع نافذة تسجيل الدخول. جرّب تاني.', 'The browser blocked the sign-in window. Try again.');
     }
     if (c === 'auth/account-exists-with-different-credential') {
       return T('الإيميل ده مسجل بطريقة تانية.', 'That email is already registered another way.');
@@ -2955,32 +3060,13 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     } else av.textContent = initial(name);
     av.hidden = false;
 
-    var body = $('odDrawerBody');
-    if (body) {
-      var who = $('odWho');
-      if (!who) {
-        who = document.createElement('div');
-        who.id = 'odWho';
-        who.className = 'od-who';
-        body.insertBefore(who, body.firstChild);
-      }
-      who.innerHTML = '<span class="od-who-pic"></span><span class="od-who-txt"><strong></strong><small></small></span>';
-      var pic = who.querySelector('.od-who-pic');
-      if (photo) {
-        var img = document.createElement('img');
-        img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = photo;
-        img.addEventListener('error', function () { pic.textContent = initial(name); });
-        pic.appendChild(img);
-      } else pic.textContent = initial(name);
-      who.querySelector('strong').textContent = name;
-      who.querySelector('small').textContent = user.email || T('مسجل الدخول بفيسبوك', 'Signed in with Facebook');
-
-    }
+    /* the drawer holds only the meal log now: the photo, the name, the email and
+       every control live on the one settings tab, so nothing appears twice */
   }
   function unpaint() {
     window.odAuthUser = null;
     if (window.odAccountPaint) { try { odAccountPaint(null); } catch (e) {} }
-    ['odAvatar', 'odWho', 'odOut'].forEach(function (id) {
+    ['odAvatar', 'odOut'].forEach(function (id) {
       var el = $(id);
       if (el && el.parentNode) el.parentNode.removeChild(el);
     });
@@ -3026,10 +3112,39 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
   /* decide each key separately: the newer copy wins, a missing remote copy means
      "unknown" and the device keeps its own, an empty copy never beats a full one */
+  /* the weight list is a dated list, so the two copies merge day by day instead
+     of the newer copy replacing the whole list. Without this a weight saved on
+     one phone would drop a day saved on the other. */
+  function mergeWeightList(map, local) {
+    var k = 'od-weight.v1';
+    if (!Object.prototype.hasOwnProperty.call(map, k)) return null;
+    var rv = map[k], lv = local[k];
+    if (rv === undefined || lv === null || lv === undefined) return null;
+    function parse(s) { try { var a = JSON.parse(s); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+    var rArr = parse(rv), lArr = parse(lv);
+    var rNewer = (remoteTs[k] || 0) >= (ts[k] || 0);
+    var older = rNewer ? lArr : rArr, newer = rNewer ? rArr : lArr;
+    var byDay = {}, days = [];
+    older.concat(newer).forEach(function (x) {
+      if (!x || typeof x.d !== 'string' || typeof x.w !== 'number' || !isFinite(x.w)) return;
+      if (!Object.prototype.hasOwnProperty.call(byDay, x.d)) days.push(x.d);
+      byDay[x.d] = x.w;
+    });
+    if (!days.length) return null;
+    days.sort();
+    var out = JSON.stringify(days.map(function (d) { return { d: d, w: byDay[d] }; }));
+    if (out === rv && out === lv) return null;
+    map[k] = out;
+    local[k] = out;
+    return out;
+  }
+
   async function applyHydration(map, user) {
     var local = readAll();
     var ts = readTs();
     var up = {}, override = false;
+    var wMerged = mergeWeightList(map, local);
+    if (wMerged !== null) { up['od-weight.v1'] = wMerged; ts['od-weight.v1'] = Date.now(); }
     KEYS.forEach(function (k) {
       var rv = Object.prototype.hasOwnProperty.call(map, k) ? map[k] : undefined;
       var rt = remoteTs[k] || 0;
@@ -3098,6 +3213,15 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     try { sessionStorage.removeItem(SYNCED); } catch (e) {}
     /* a null auth state must not wipe a failure message we just put up */
     if (errShown) { decided = true; return; }
+    /* came back from the Google window with nothing: say so once, on the
+       sign-in screen, instead of leaving him with a spinner */
+    if (cameBack) {
+      cameBack = false;
+      try { sessionStorage.removeItem(REDIRECTING); } catch (e) {}
+      gate('notice', T('مفيش حساب اتفتح. اضغط «متابعة بجوجل» وجرّب تاني.',
+        'No account was signed in. Tap "Continue with Google" and try again.'));
+      return;
+    }
     gate('login');
   }
 
@@ -3128,8 +3252,18 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   function reauth() {
     var u = (auth && auth.currentUser) || user0;
     if (!auth || !u) return Promise.resolve({ ok: false, code: 'od/not-signed-in' });
-    var provider = new FacebookAuthProvider();
-    provider.setCustomParameters({ display: 'popup' });
+    var pid = '';
+    try { pid = (u.providerData && u.providerData[0] && u.providerData[0].providerId) || ''; } catch (e) {}
+    var provider;
+    if (pid === 'facebook.com') {
+      /* a session that predates the Google button keeps its own provider, so the
+         data saved under that uid stays reachable */
+      provider = new FacebookAuthProvider();
+      provider.setCustomParameters({ display: 'popup' });
+    } else {
+      provider = new GoogleAuthProvider();
+      try { provider.setCustomParameters({ prompt: 'select_account' }); } catch (e) {}
+    }
     return reauthenticateWithPopup(u, provider).then(function () { return { ok: true }; })
       .catch(function (e) { return { ok: false, code: (e && e.code) || '', message: (e && e.message) || String(e) }; });
   }
@@ -3155,34 +3289,22 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     });
   }
 
-  /* popup first, on phones too: the redirect flow depends on storage that
-     Chrome on Android now partitions, and it comes back with nothing */
+  /* Google is the sign-in people see. A phone browser blocks the popup, so the
+     redirect flow is the one used, and getRedirectResult in boot() finishes the
+     job when the page comes back. */
   function signInFlow() {
     if (!auth) {
       gate('error', T('إعدادات Firebase لسه مش مظبوطة.', 'Firebase is not set up yet.'),
         { code: 'auth/invalid-api-key', message: 'no auth instance' });
       return;
     }
-    gate('busy');
-    var provider = new FacebookAuthProvider();
-    provider.setCustomParameters({ display: 'popup' });
-    signInWithPopup(auth, provider).then(function (res) {
-      if (res && res.user) enter(res.user);
-    }).catch(function (e) {
-      var c = (e && e.code) || '';
-      try { console.error('[od-auth] signInWithPopup failed', c, (e && e.message) || e); } catch (x) {}
-      if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/web-storage-unsupported') {
-        toRedirect(provider);
-        return;
-      }
-      if (c === 'auth/cancelled-popup-request') { gate('login'); return; }
-      if (c === 'auth/popup-closed-by-user') { gate('login'); return; }
-      gate('error', msgOf(e), e);
-    });
+    var provider = new GoogleAuthProvider();
+    try { provider.setCustomParameters({ prompt: 'select_account' }); } catch (e) {}
+    toRedirect(provider);
   }
 
   function bind() {
-    var btn = $('odFbBtn');
+    var btn = $('odGgBtn');
     if (btn) btn.addEventListener('click', signInFlow);
     var loc = $('odLocal');
     if (loc) loc.addEventListener('click', function () {
@@ -3213,12 +3335,22 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     getRedirectResult(auth).then(function (res) {
       try { sessionStorage.removeItem(REDIRECTING); } catch (e) {}
       if (res && res.user) { enter(res.user); return; }
+      /* nothing came back: he closed the Google window. Show the sign-in screen
+         again, never a spinner that never ends */
       if (cameBack) {
-        gate('error', T('رجعت من فيسبوك من غير ما الحساب يتفتح. جرّب تاني.', 'Came back from Facebook without a signed-in account. Try again.'),
-          { code: 'od/no-redirect-result', message: 'getRedirectResult returned no user' });
+        gate('notice', T('مفيش حساب اتفتح. اضغط «متابعة بجوجل» وجرّب تاني.',
+          'No account was signed in. Tap "Continue with Google" and try again.'));
+        return;
       }
+      if (!decided) gate('login');
     }).catch(function (e) {
       try { sessionStorage.removeItem(REDIRECTING); } catch (x) {}
+      var c = (e && e.code) || '';
+      if (c === 'auth/redirect-cancelled-by-user' || c === 'auth/cancelled-popup-request' || c === 'auth/user-cancelled') {
+        gate('notice', T('مفيش حساب اتفتح. اضغط «متابعة بجوجل» وجرّب تاني.',
+          'No account was signed in. Tap "Continue with Google" and try again.'));
+        return;
+      }
       gate('error', msgOf(e), e);
     });
 
@@ -3415,6 +3547,16 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       pic.appendChild(im);
     } else {
       pic.textContent = (name || '?').trim().charAt(0).toUpperCase();
+    }
+    /* which provider this session came from; a Google session says so */
+    var prov = $('acctProv');
+    if (prov) {
+      var pid = '';
+      try { pid = (u && u.providerData && u.providerData[0] && u.providerData[0].providerId) || ''; } catch (e) {}
+      var lbl = pid === 'google.com' ? T('مسجل الدخول بجوجل', 'Signed in with Google')
+        : (pid ? T('مسجل الدخول بحسابك', 'Signed in with your account') : '');
+      prov.textContent = lbl;
+      prov.hidden = !lbl;
     }
     var signedIn = !!u;
     ['aSignOut', 'delCard', 'aPhotoRow'].forEach(function (id) {
@@ -3623,6 +3765,111 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   else boot();
 })();
 
+</script>
+<script>
+/* one quiet meal reminder at the top of اليوم: shows when today's meal window
+   has passed and nothing was logged for that meal. Never stacks, never nags
+   about a meal that is logged, and leaves the moment the meal is added. */
+(function () {
+  'use strict';
+
+  var WIN = [
+    { meal: 'الفطار', until: 11, ar: 'لسه مسجلتش فطارك النهاردة', en: 'You have not logged your breakfast today' },
+    { meal: 'الغداء', until: 17, ar: 'لسه مسجلتش غداك النهاردة', en: 'You have not logged your lunch today' },
+    { meal: 'العشاء', until: 23, ar: 'لسه مسجلتش عشاك النهاردة', en: 'You have not logged your dinner today' }
+  ];
+
+  function T(ar, en) { return (window.odLang === 'en') ? en : ar; }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+
+  function logNow() {
+    try {
+      if (window.OD && OD.getLog) return OD.getLog() || [];
+      return JSON.parse(localStorage.getItem('nutri-log.v2') || '[]');
+    } catch (e) { return []; }
+  }
+
+  /* the latest window that has passed with nothing logged for it */
+  function due() {
+    var now = new Date();
+    var h = now.getHours() + now.getMinutes() / 60;
+    var today = dayKey(now);
+    var log = logNow(), have = {};
+    if (Array.isArray(log)) {
+      log.forEach(function (e) {
+        if (!e) return;
+        if ((e.day || today) !== today) return;
+        if (e.meal) have[e.meal] = 1;
+      });
+    }
+    var pick = null;
+    WIN.forEach(function (w) { if (h >= w.until && !have[w.meal]) pick = w; });
+    return pick;
+  }
+
+  var card, txt, btn, lastTxt = '';
+
+  function refresh() {
+    if (!card) return;
+    var w = due();
+    if (!w) { if (!card.hidden) card.hidden = true; lastTxt = ''; return; }
+    var s = T(w.ar, w.en);
+    if (s !== lastTxt) { txt.textContent = s; lastTxt = s; }
+    if (card.hidden) card.hidden = false;
+  }
+
+  function openAddMeal(w) {
+    var chips = document.querySelectorAll('#meals button'), i;
+    for (i = 0; i < chips.length; i++) {
+      if (chips[i].textContent.trim() === w.meal) { try { chips[i].click(); } catch (e) {} break; }
+    }
+    var inp = document.getElementById('fSearch');
+    if (inp) {
+      var box = inp.closest('section') || inp;
+      if (box.scrollIntoView) { try { box.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      setTimeout(function () { try { inp.focus(); } catch (e) {} }, 240);
+    }
+  }
+
+  function start() {
+    card = document.getElementById('odRemind');
+    txt = document.getElementById('odRemindTxt');
+    btn = document.getElementById('odRemindBtn');
+    if (!card || !txt || !btn) return;
+    btn.addEventListener('click', function () {
+      var w = due();
+      if (w) openAddMeal(w);
+    });
+
+    refresh();
+
+    /* the app redraws its meal list on every save: watch it */
+    var box = document.getElementById('logBox');
+    if (box && window.MutationObserver) {
+      var t = null;
+      new MutationObserver(function () {
+        if (t) return;
+        t = setTimeout(function () { t = null; refresh(); }, 60);
+      }).observe(box, { childList: true, subtree: true, characterData: true });
+    }
+    setInterval(refresh, 20000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) refresh(); });
+    /* tab changes and language switches */
+    if (window.odShowTab) {
+      var base = window.odShowTab;
+      window.odShowTab = function () {
+        var r = base.apply(null, arguments);
+        setTimeout(refresh, 0);
+        return r;
+      };
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+  window.odRemindRefresh = refresh;
+})();
 </script>
 </body>
 </html>
