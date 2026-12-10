@@ -2571,7 +2571,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, signInWithPopup, FacebookAuthProvider, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDocs, setDoc, deleteDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDoc, getDocs, setDoc, deleteDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 (function () {
   'use strict';
@@ -2596,6 +2596,41 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   var TS_KEY = 'od-ts.v1';            // local: when each key last changed on this device
   var cameBack = false;
   try { cameBack = sessionStorage.getItem(REDIRECTING) === '1'; } catch (e) {}
+
+  /* ---------------- the profile picture ---------------- */
+
+  /* Facebook's own URL is the best copy; when Firebase gives us none, the uid in
+     providerData still gets us the picture from the graph endpoint, and the copy
+     we saved in the account covers a provider hiccup later on */
+  var profilePhoto = '';
+
+  function graphPhoto(user) {
+    try {
+      var pd = (user && user.providerData) || [];
+      for (var i = 0; i < pd.length; i++) {
+        var p = pd[i] || {};
+        if (String(p.providerId || '').indexOf('facebook') >= 0 && p.uid) {
+          return 'https://graph.facebook.com/' + encodeURIComponent(p.uid) + '/picture?type=large';
+        }
+      }
+    } catch (e) {}
+    return '';
+  }
+  function photoOf(user) {
+    var p = '';
+    try { p = (user && user.photoURL) || ''; } catch (e) {}
+    return p || profilePhoto || graphPhoto(user) || '';
+  }
+  window.odPhotoUrl = function (user) { try { return photoOf(user); } catch (e) { return ''; } };
+
+  function loadProfile() {
+    if (!uid || !db) return Promise.resolve('');
+    return getDoc(doc(db, 'users', uid)).then(function (snap) {
+      var d = (snap && snap.exists && snap.exists()) ? (snap.data() || {}) : {};
+      if (d && typeof d.photo === 'string') profilePhoto = d.photo;
+      return profilePhoto;
+    }).catch(function () { return ''; });
+  }
 
   /* ---------------- gate ---------------- */
 
@@ -2751,10 +2786,14 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   }
   function saveProfile(u) {
     try {
-      setDoc(doc(db, 'users', uid), {
-        name: u.displayName || '', email: u.email || '', photo: u.photoURL || '',
+      var prof = {
+        name: u.displayName || '', email: u.email || '',
         seenAt: serverTimestamp(), schema: 1
-      }, { merge: true }).catch(function () {});
+      };
+      /* never write an empty picture over the one we already saved */
+      var ph = photoOf(u);
+      if (ph) prof.photo = ph;
+      setDoc(doc(db, 'users', uid), prof, { merge: true }).catch(function () {});
     } catch (e) {}
   }
 
@@ -2845,7 +2884,8 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     window.odAuthUser = user;
     if (window.odAccountPaint) { try { odAccountPaint(user); } catch (e) {} }
     var name = user.displayName || (user.email ? String(user.email).split('@')[0] : T('حسابك', 'Your account'));
-    var photo = user.photoURL || '';
+    var photo = photoOf(user);
+    var alt = graphPhoto(user);
 
     var av = $('odAvatar');
     if (!av) {
@@ -2863,9 +2903,18 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       var head = document.querySelector('.od-head');
       if (head) head.appendChild(av);
     }
-    av.innerHTML = photo
-      ? '<img alt="" referrerpolicy="no-referrer" src="' + photo + '">'
-      : initial(name);
+    /* an <img> that really carries the URL; if the picture will not load, try the
+       other URL once and then settle on the silhouette instead of a broken icon */
+    av.textContent = '';
+    if (photo) {
+      var im0 = document.createElement('img');
+      im0.alt = ''; im0.referrerPolicy = 'no-referrer'; im0.src = photo;
+      im0.addEventListener('error', function () {
+        if (alt && im0.src !== alt) { im0.src = alt; alt = ''; return; }
+        av.textContent = initial(name);
+      });
+      av.appendChild(im0);
+    } else av.textContent = initial(name);
     av.hidden = false;
 
     var body = $('odDrawerBody');
@@ -2882,6 +2931,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       if (photo) {
         var img = document.createElement('img');
         img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = photo;
+        img.addEventListener('error', function () { pic.textContent = initial(name); });
         pic.appendChild(img);
       } else pic.textContent = initial(name);
       who.querySelector('strong').textContent = name;
@@ -2928,6 +2978,11 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     unlock();
     startWatch();
     try { localStorage.setItem(SAVED, '1'); } catch (e) {}
+    /* the saved picture covers a provider hiccup; repaint once it is in */
+    loadProfile().then(function () {
+      try { paint(user0 || user); } catch (e) {}
+      try { saveProfile(user0 || user); } catch (e) {}
+    });
     entering = false;
   }
 
@@ -2972,7 +3027,6 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     hydrated = true;
     last = readAll();
     if (Object.keys(up).length) { try { await putKeys(up); } catch (e) {} }
-    saveProfile(user);
     if (override && !sessionStorage.getItem(SYNCED)) {
       try { sessionStorage.setItem(SYNCED, '1'); } catch (e) {}
       location.reload();
@@ -3312,9 +3366,14 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     nm.textContent = name || T('مش مسجل دخول', 'Not signed in');
     ml.textContent = mail || T('سجل دخول علشان بياناتك تتحفظ في حسابك', 'Sign in so your data is saved in your account');
     pic.textContent = '';
-    if (u && u.photoURL) {
+    var url = '';
+    try { url = (window.odPhotoUrl && window.odPhotoUrl(u)) || (u && u.photoURL) || ''; } catch (e) {}
+    if (url) {
       var im = document.createElement('img');
-      im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = u.photoURL;
+      im.alt = ''; im.referrerPolicy = 'no-referrer'; im.src = url;
+      im.addEventListener('error', function () {
+        pic.textContent = (name || '?').trim().charAt(0).toUpperCase();
+      });
       pic.appendChild(im);
     } else {
       pic.textContent = (name || '?').trim().charAt(0).toUpperCase();
