@@ -355,7 +355,9 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
 .od-acct-id { min-width: 0; }
 .od-acct-id strong { display: block; font-size: 17px; font-weight: 600; color: #f0dcc4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .od-acct-id small { display: block; font-size: 12.5px; color: #8f7d6b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-.od-photo-btn { margin-top: 10px; width: 100%; min-height: 40px; border-radius: 12px; border: 1px solid #4a3d32; background: #1f1a16; color: #e0b88f; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
+.od-photo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.od-photo-row[hidden] { display: none !important; }
+.od-photo-btn { margin-top: 0; width: 100%; min-height: 40px; border-radius: 12px; border: 1px solid #4a3d32; background: #1f1a16; color: #e0b88f; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
 .od-photo-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .od-photo-btn:active { transform: scale(.99); }
 .od-photo-btn:disabled { opacity: .6; }
@@ -538,10 +540,17 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
         <small id="acctMail"></small>
       </span>
     </div>
-    <button type="button" class="od-photo-btn" id="aPhoto" hidden>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>
-      <span>تحديث الصورة</span>
-    </button>
+    <div class="od-photo-row" id="aPhotoRow" hidden>
+      <button type="button" class="od-photo-btn" id="aPhoto">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>
+        <span>تحديث الصورة</span>
+      </button>
+      <button type="button" class="od-photo-btn" id="aUpload">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4 16v2.5a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
+        <span>ارفع صورة</span>
+      </button>
+      <input type="file" id="aFile" accept="image/*" hidden>
+    </div>
     <p class="od-note od-photo-msg" id="aPhotoMsg" hidden></p>
   </section>
 
@@ -2180,6 +2189,14 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       "Enter a weight between 55 and 551 lb.",
     'تحديث الصورة':
       "Update my picture",
+    'ارفع صورة':
+      "Upload a photo",
+    'بنجهّز صورتك…':
+      "Preparing your picture…",
+    'مقدرناش نقرا الصورة دي. جرّب صورة تانية.':
+      "Could not read that picture. Try another one.",
+    'مقدرناش نحفظ الصورة. جرّب تاني.':
+      "Could not save the picture. Try again.",
     'بنجيب صورتك…':
       "Fetching your picture…",
     'اتحدثت صورتك.':
@@ -2656,18 +2673,36 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
      token is used once here and never stored anywhere */
   function tokenPhoto(cred, user) {
     var tok = (cred && cred.accessToken) || '';
-    if (!tok) return Promise.resolve('');
+    if (!tok) return Promise.resolve({ ok: false, code: 'od/no-token' });
     var url = 'https://graph.facebook.com/me?fields=id,name,picture.type(large)&access_token=' + encodeURIComponent(tok);
-    return fetch(url, { credentials: 'omit' }).then(function (r) { return r.json(); }).then(function (d) {
-      var p = (d && d.picture && d.picture.data && d.picture.data.url) || '';
-      if (!p) return '';
-      profilePhoto = p;
-      setCachedPhoto(p);
-      try { paint(user0 || user || {}); } catch (e) {}
-      try { saveProfile(user0 || user || {}); } catch (e) {}
-      return p;
-    }).catch(function () { return ''; });
+    return fetch(url, { credentials: 'omit' }).then(function (r) {
+      if (!r || !r.ok) return { ok: false, code: 'od/graph-failed' };
+      return r.json().then(function (d) {
+        var pic = d && d.picture && d.picture.data;
+        var p = (pic && pic.url) || '';
+        if (!p) return { ok: false, code: 'od/graph-failed' };
+        if (pic.is_silhouette) return { ok: false, code: 'od/no-picture' };
+        profilePhoto = p;
+        setCachedPhoto(p);
+        try { paint(user0 || user || {}); } catch (e) {}
+        try { saveProfile(user0 || user || {}); } catch (e) {}
+        return { ok: true, code: '', url: p };
+      });
+    }).catch(function () { return { ok: false, code: 'od/graph-failed' }; });
   }
+
+  /* a photo he picked on his own phone: it goes in the same two places the
+     Facebook one would, and it wins over every remote source */
+  window.odSetPhoto = function (dataUrl) {
+    if (!dataUrl || String(dataUrl).indexOf('data:image/') !== 0) {
+      return Promise.resolve({ ok: false, code: 'od/bad-photo' });
+    }
+    profilePhoto = dataUrl;
+    setCachedPhoto(dataUrl);
+    try { paint(user0 || {}); } catch (e) {}
+    try { if (user0) saveProfile(user0); } catch (e) {}
+    return Promise.resolve({ ok: true });
+  };
 
   function loadProfile() {
     if (!uid || !db) return Promise.resolve('');
@@ -3150,9 +3185,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     var provider = new FacebookAuthProvider();
     provider.setCustomParameters({ display: 'popup' });
     return reauthenticateWithPopup(u, provider).then(function (res) {
-      return tokenPhoto(res && res.credential, (res && res.user) || u).then(function (p) {
-        return { ok: !!p, code: p ? '' : 'od/no-picture' };
-      });
+      return tokenPhoto(res && res.credential, (res && res.user) || u);
     }).catch(function (e) {
       return { ok: false, code: (e && e.code) || '', message: (e && e.message) || String(e) };
     });
@@ -3448,7 +3481,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       pic.textContent = (name || '?').trim().charAt(0).toUpperCase();
     }
     var signedIn = !!u;
-    ['aSignOut', 'delCard', 'aPhoto'].forEach(function (id) {
+    ['aSignOut', 'delCard', 'aPhotoRow'].forEach(function (id) {
       var el = $(id);
       if (el) el.hidden = !signedIn;
     });
@@ -3566,6 +3599,66 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
         }
       });
     });
+
+    /* his own photo, resized on the phone: no upload service, no console setup */
+    function shrink(file, cb) {
+      var fr = new FileReader();
+      fr.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var w = img.width || 1, h = img.height || 1;
+          var m = Math.max(w, h);
+          var k = m > 320 ? 320 / m : 1;
+          var cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var out = '';
+          try { out = cv.toDataURL('image/jpeg', 0.85); } catch (e) { out = ''; }
+          cb(out);
+        };
+        img.onerror = function () { cb(''); };
+        img.src = fr.result;
+      };
+      fr.onerror = function () { cb(''); };
+      fr.readAsDataURL(file);
+    }
+
+    function photoMsg(text, cls) {
+      var m = $('aPhotoMsg');
+      if (!m) return;
+      m.hidden = !text;
+      m.className = 'od-note od-photo-msg' + (cls ? ' ' + cls : '');
+      m.textContent = text || '';
+    }
+
+    var up = $('aUpload'), fi = $('aFile');
+    if (up && fi) {
+      up.addEventListener('click', function () { try { fi.click(); } catch (e) {} });
+      fi.addEventListener('change', function () {
+        var f = fi.files && fi.files[0];
+        if (!f) return;
+        photoMsg(T('بنجهّز صورتك…', 'Preparing your picture…'), '');
+        up.disabled = true;
+        shrink(f, function (url) {
+          up.disabled = false;
+          try { fi.value = ''; } catch (e) {}
+          if (!url || !window.odSetPhoto) {
+            photoMsg(T('مقدرناش نقرا الصورة دي. جرّب صورة تانية.', 'Could not read that picture. Try another one.'), 'od-warn');
+            return;
+          }
+          Promise.resolve(window.odSetPhoto(url)).then(function (r) {
+            if (r && r.ok) {
+              photoMsg(T('اتحدثت صورتك.', 'Your picture is updated.'), 'od-ok');
+              if (window.odAuthUser) { try { paintUser(window.odAuthUser); } catch (e) {} }
+            } else {
+              photoMsg(T('مقدرناش نحفظ الصورة. جرّب تاني.', 'Could not save the picture. Try again.'), 'od-warn');
+            }
+          });
+        });
+      });
+    }
 
     var so = $('aSignOut');
     if (so) so.addEventListener('click', function () {
