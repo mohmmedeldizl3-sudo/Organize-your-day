@@ -2248,7 +2248,15 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
           var next = b.getAttribute('data-lang');
           if (next === lang) return;
           try { localStorage.setItem(KEY, next); } catch (e) {}
-          location.reload();
+          /* save it in the account before leaving: a debounced write loses the
+             race when the page reloads a moment later */
+          var go = function () { location.reload(); };
+          var left = false;
+          var once = function () { if (!left) { left = true; go(); } };
+          if (window.odPushNow) {
+            try { Promise.resolve(window.odPushNow(KEY)).then(once, once); } catch (e) { once(); }
+            setTimeout(once, 1500);
+          } else once();
         });
       });
     }
@@ -2256,6 +2264,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
 
   window.odLang = lang;
   window.odTr = tr;
+  window.odApplyTree = function () { try { applyTree(document.body); } catch (e) {} };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
@@ -2344,6 +2353,9 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     document.documentElement.classList.remove('od-gate');
     try { sessionStorage.setItem('od-local-mode', '1'); } catch (e) {}
   });
+  /* no flash of the wrong language: translate the sign-in screen the moment it
+     exists, long before the Firebase modules finish loading */
+  try { if (window.odLang === 'en' && window.odApplyTree) odApplyTree(); } catch (e) {}
   setTimeout(function () {
     var g = document.getElementById('odGate');
     if (!g || g.hidden || window.odAuthReady) return;
@@ -2364,15 +2376,15 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
-import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, signInWithPopup, FacebookAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDocs, setDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, signInWithPopup, FacebookAuthProvider, signOut, deleteUser, reauthenticateWithPopup } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDocs, setDoc, deleteDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
 
 (function () {
   'use strict';
 
   var CFG = window.OD_FIREBASE_CONFIG || {};
   var EN = window.odLang === 'en';
-  var KEYS = ['nutri-log.v2', 'nutri-goal.v1', 'nutri-water.v1', 'od-diet.v1', 'od-weight.v1', 'od-lang.v1'];
+  var KEYS = ['nutri-log.v2', 'nutri-goal.v1', 'nutri-water.v1', 'od-diet.v1', 'od-weight.v1', 'od-lang.v1', 'od-units.v1', 'od-theme.v1'];
   var SAVED = 'od-account';          // marks a device that signed in before
   var SYNCED = 'od-synced';          // one reload per sign-in, no more
 
@@ -2383,6 +2395,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   var app = null, auth = null, db = null, uid = null, user0 = null;
   var REDIRECTING = 'od-redirecting';
   var muted = false, dirty = {}, timer = null, last = {}, watching = false, failed = false, entering = false, decided = false, errShown = false;
+  /* nothing is written to the account until the first read has finished */
+  var hydrated = false, retryTimer = null, remoteTs = {};
+  var TS_KEY = 'od-ts.v1';            // local: when each key last changed on this device
   var cameBack = false;
   try { cameBack = sessionStorage.getItem(REDIRECTING) === '1'; } catch (e) {}
 
@@ -2492,24 +2507,49 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   function clearKeys() {
     muted = true;
     KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    try { localStorage.removeItem(TS_KEY); } catch (e) {}
     muted = false;
     dirty = {};
+  }
+
+  /* per-key age: newest copy wins, so a stale or empty copy can never win */
+  function readTs() {
+    try {
+      var o = JSON.parse(localStorage.getItem(TS_KEY) || '{}');
+      return (o && typeof o === 'object') ? o : {};
+    } catch (e) { return {}; }
+  }
+  function writeTs(o) { try { localStorage.setItem(TS_KEY, JSON.stringify(o)); } catch (e) {} }
+  function stamp(k) {
+    if (!hydrated || k === TS_KEY || KEYS.indexOf(k) < 0) return;
+    var o = readTs();
+    o[k] = Date.now();
+    writeTs(o);
+  }
+  function emptyish(v) {
+    return v === null || v === undefined || v === '' || v === '[]' || v === '{}' || v === 'null';
   }
 
   /* ---------------- firestore ---------------- */
 
   async function loadStore() {
     var snap = await getDocs(collection(db, 'users', uid, 'store'));
-    var map = {};
+    var map = {}, ts = {};
     snap.forEach(function (d) {
       var o = d.data() || {};
-      if (typeof o.v === 'string') map[d.id] = o.v;
+      if (typeof o.v === 'string') {
+        map[d.id] = o.v;
+        ts[d.id] = (typeof o.t === 'number') ? o.t : 0;
+      }
     });
+    remoteTs = ts;
     return map;
   }
   function putKeys(map) {
+    var ts = readTs();
     var jobs = Object.keys(map).map(function (k) {
-      return setDoc(doc(db, 'users', uid, 'store', k), { v: map[k], updatedAt: serverTimestamp() });
+      var t = ts[k] || Date.now();
+      return setDoc(doc(db, 'users', uid, 'store', k), { v: map[k], t: t, updatedAt: serverTimestamp() });
     });
     return Promise.all(jobs);
   }
@@ -2525,6 +2565,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   /* ---------------- sync out ---------------- */
 
   function checkAll() {
+    if (!hydrated) return;
     var cur = readAll();
     var hit = false;
     KEYS.forEach(function (k) {
@@ -2537,7 +2578,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (hit) schedule();
   }
   function bump(k) {
-    if (KEYS.indexOf(k) < 0 || muted || !uid) return;
+    if (KEYS.indexOf(k) < 0 || muted || !uid || !hydrated) return;
     dirty[k] = localStorage.getItem(k);
     if (dirty[k] === null) delete dirty[k];
     schedule();
@@ -2548,6 +2589,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   }
   function flush() {
     timer = null;
+    if (!hydrated) return Promise.resolve();   // never write before the first read
     checkAll();
     var keys = Object.keys(dirty);
     if (!keys.length) return Promise.resolve();
@@ -2558,6 +2600,19 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       Object.keys(payload).forEach(function (k) { if (!(k in dirty)) dirty[k] = payload[k]; });
     });
   }
+  /* write one key to the account right away (the language tap uses this) */
+  function pushNow(k) {
+    if (KEYS.indexOf(k) < 0 || !uid || !db || failed || !hydrated) return Promise.resolve();
+    var v = null;
+    try { v = localStorage.getItem(k); } catch (e) {}
+    if (v === null) return Promise.resolve();
+    var payload = {};
+    payload[k] = v;
+    delete dirty[k];
+    return putKeys(payload).catch(function () {});
+  }
+  window.odPushNow = pushNow;
+
   function startWatch() {
     if (watching) return;
     watching = true;
@@ -2569,7 +2624,13 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
         var orig = desc.value;
         Object.defineProperty(proto, 'setItem', {
           configurable: true, writable: true,
-          value: function (k, v) { orig.call(this, k, v); if (this === window.localStorage) bump(String(k)); }
+          value: function (k, v) {
+            orig.call(this, k, v);
+            if (this !== window.localStorage) return;
+            var key = String(k);
+            stamp(key);
+            bump(key);
+          }
         });
       }
     } catch (e) {}
@@ -2585,6 +2646,8 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   function initial(name) { return (name || '?').trim().charAt(0).toUpperCase(); }
   function paint(user) {
     user0 = user;
+    window.odAuthUser = user;
+    if (window.odAccountPaint) { try { odAccountPaint(user); } catch (e) {} }
     var name = user.displayName || (user.email ? String(user.email).split('@')[0] : T('حسابك', 'Your account'));
     var photo = user.photoURL || '';
 
@@ -2597,6 +2660,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       av.setAttribute('aria-label', T('حسابك', 'Your account'));
       av.title = name;
       av.addEventListener('click', function () {
+        if (window.odShowTab) { try { odShowTab('settings'); return; } catch (e) {} }
         var d = $('odDrawer');
         if (d && d.hidden) { var b = $('odBurger'); if (b) b.click(); }
       });
@@ -2627,20 +2691,11 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       who.querySelector('strong').textContent = name;
       who.querySelector('small').textContent = user.email || T('مسجل الدخول بفيسبوك', 'Signed in with Facebook');
 
-      var out = $('odOut');
-      if (!out) {
-        out = document.createElement('button');
-        out.type = 'button';
-        out.id = 'odOut';
-        out.className = 'od-out';
-        out.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h9"/></svg><span></span>';
-        body.appendChild(out);
-        out.addEventListener('click', doSignOut);
-      }
-      out.querySelector('span').textContent = T('تسجيل الخروج', 'Sign out');
     }
   }
   function unpaint() {
+    window.odAuthUser = null;
+    if (window.odAccountPaint) { try { odAccountPaint(null); } catch (e) {} }
     ['odAvatar', 'odWho', 'odOut'].forEach(function (id) {
       var el = $(id);
       if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -2662,27 +2717,84 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     }
 
     if (map) {
-      var local = readAll();
-      var up = {}, override = false;
-      KEYS.forEach(function (k) {
-        if (Object.prototype.hasOwnProperty.call(map, k)) {
-          if (local[k] !== map[k]) { writeLocal(k, map[k]); override = true; }
-        } else if (local[k] !== null) {
-          up[k] = local[k];
-        }
-      });
-      if (Object.keys(up).length) { try { await putKeys(up); } catch (e) {} }
-      saveProfile(user);
-      if (override && !sessionStorage.getItem(SYNCED)) {
-        try { sessionStorage.setItem(SYNCED, '1'); } catch (e) {}
-        location.reload();
-        return;
-      }
+      var again = await applyHydration(map, user);
+      if (again) { entering = false; return; }
+    } else {
+      /* the read failed: stay un-hydrated (no writes at all) and try again later */
+      retryHydrate();
     }
     unlock();
     startWatch();
     try { localStorage.setItem(SAVED, '1'); } catch (e) {}
     entering = false;
+  }
+
+  /* decide each key separately: the newer copy wins, a missing remote copy means
+     "unknown" and the device keeps its own, an empty copy never beats a full one */
+  async function applyHydration(map, user) {
+    var local = readAll();
+    var ts = readTs();
+    var up = {}, override = false;
+    KEYS.forEach(function (k) {
+      var rv = Object.prototype.hasOwnProperty.call(map, k) ? map[k] : undefined;
+      var rt = remoteTs[k] || 0;
+      var lv = local[k];
+      var lt = ts[k] || 0;
+      if (rv === undefined) {                       /* missing = unknown, keep the device copy */
+        if (lv !== null && lv !== undefined) {
+          up[k] = lv;
+          ts[k] = lt || Date.now();
+        }
+        return;
+      }
+      if (lv === null || lv === undefined) {        /* new device: take the account copy */
+        if (!emptyish(rv)) { writeLocal(k, rv); ts[k] = rt; override = true; }
+        return;
+      }
+      if (rt > lt) {                                /* the account changed later */
+        if (rv !== lv) { writeLocal(k, rv); override = true; }
+        ts[k] = rt;
+        return;
+      }
+      if (lt > rt) {                                /* this device changed later */
+        if (rv !== lv) up[k] = lv;
+        return;
+      }
+      if (emptyish(lv) && !emptyish(rv)) {          /* same age: the full copy wins */
+        writeLocal(k, rv); ts[k] = rt; override = true;
+        return;
+      }
+      if (lv !== rv) up[k] = lv;
+    });
+    writeTs(ts);
+    hydrated = true;
+    last = readAll();
+    if (Object.keys(up).length) { try { await putKeys(up); } catch (e) {} }
+    saveProfile(user);
+    if (override && !sessionStorage.getItem(SYNCED)) {
+      try { sessionStorage.setItem(SYNCED, '1'); } catch (e) {}
+      location.reload();
+      return true;
+    }
+    return false;
+  }
+
+  function retryHydrate() {
+    if (retryTimer || !uid || hydrated) return;
+    retryTimer = setTimeout(async function () {
+      retryTimer = null;
+      if (!uid || hydrated) return;
+      var map = null;
+      try {
+        map = await Promise.race([loadStore(), wait(6000).then(function () { return null; })]);
+      } catch (e) { map = null; }
+      if (!map) { retryHydrate(); return; }
+      try {
+        var again = await applyHydration(map, user0 || {});
+        if (again) return;
+      } catch (e) {}
+      if (watching) { last = readAll(); }
+    }, 15000);
   }
 
   function leave() {
@@ -2694,6 +2806,41 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (errShown) { decided = true; return; }
     gate('login');
   }
+
+  async function deleteAccount() {
+    var u = (auth && auth.currentUser) || user0;
+    if (!uid || !db || !u) return { ok: false, stage: 'auth', code: 'od/not-signed-in', message: 'no signed-in user' };
+    try {
+      var snap = await getDocs(collection(db, 'users', uid, 'store'));
+      var jobs = [];
+      snap.forEach(function (d) { jobs.push(deleteDoc(d.ref)); });
+      await Promise.all(jobs);
+      await deleteDoc(doc(db, 'users', uid));
+    } catch (e) {
+      return { ok: false, stage: 'firestore', code: (e && e.code) || '', message: (e && e.message) || String(e) };
+    }
+    try {
+      await deleteUser(u);
+    } catch (e) {
+      return { ok: false, stage: 'auth', code: (e && e.code) || '', message: (e && e.message) || String(e) };
+    }
+    clearKeys();
+    try { sessionStorage.removeItem(SYNCED); } catch (e) {}
+    try { await signOut(auth); } catch (e) {}
+    location.reload();
+    return { ok: true };
+  }
+
+  function reauth() {
+    var u = (auth && auth.currentUser) || user0;
+    if (!auth || !u) return Promise.resolve({ ok: false, code: 'od/not-signed-in' });
+    var provider = new FacebookAuthProvider();
+    provider.setCustomParameters({ display: 'popup' });
+    return reauthenticateWithPopup(u, provider).then(function () { return { ok: true }; })
+      .catch(function (e) { return { ok: false, code: (e && e.code) || '', message: (e && e.message) || String(e) }; });
+  }
+
+  window.odAuth = { signOut: function () { return doSignOut(); }, deleteAccount: deleteAccount, reauth: reauth };
 
   async function doSignOut() {
     try { await Promise.race([flush(), wait(2000)]); } catch (e) {}
