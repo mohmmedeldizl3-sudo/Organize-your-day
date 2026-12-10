@@ -1,7 +1,49 @@
 <!DOCTYPE html>
+<!--
+// =====================================================================
+// FIRESTORE SECURITY RULES
+// Paste this whole block into Firebase console > Firestore Database >
+// Rules, then press Publish. Until you do, nobody can read or write
+// anybody else's data: every document is locked to its own signed-in user.
+// =====================================================================
+//
+// rules_version = '2';
+// service cloud.firestore {
+//   match /databases/{database}/documents {
+//     match /users/{userId} {
+//       allow read, write: if request.auth != null && request.auth.uid == userId;
+//       match /store/{key} {
+//         allow read, write: if request.auth != null && request.auth.uid == userId;
+//       }
+//     }
+//   }
+// }
+//
+// =====================================================================
+-->
+
 <html lang="ar" dir="rtl">
 <head>
 <script>(function(){try{var v=localStorage.getItem("od-lang.v1");if(v==="en"){document.documentElement.dir="ltr";document.documentElement.lang="en";}}catch(e){}})();</script>
+<!--
+=====================================================================
+ FIREBASE CONFIG - project organize-your-day-f29a3
+ These are the public client values from Firebase console >
+ Project settings > Your apps. They are safe to sit in the page.
+=====================================================================
+-->
+<script>
+window.OD_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBgFkJINzdhld38Edy1czgPY4hhvt60gWs",
+  authDomain: "organize-your-day-f29a3.firebaseapp.com",
+  projectId: "organize-your-day-f29a3",
+  storageBucket: "organize-your-day-f29a3.firebasestorage.app",
+  messagingSenderId: "995974654897",
+  appId: "1:995974654897:web:0135d409cfee21cc916b90"
+};
+/* keep the app hidden until we know who is signed in */
+try { document.documentElement.className += ' od-gate'; } catch (e) {}
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Organize your day</title>
@@ -204,8 +246,6 @@ textarea.od-input { resize: vertical; }
 .od-res-plus { color: #e0b88f; font-weight: 700; font-size: 18px; }
 /* backup */
 .od-bk-ok { font-size: 12px; color: #a8c49a; margin: 10px 0 0; line-height: 1.6; }
-.od-bk-ask { border: 1px solid #6b5a3f; background: #2b241d; border-radius: 12px; padding: 12px; margin-top: 12px; }
-.od-bk-ask p { margin: 0 0 10px; font-size: 13px; color: #e6c26a; line-height: 1.6; }
 
 /* edit / delete a logged meal */
 .od-log li { flex-wrap: wrap; }
@@ -243,14 +283,77 @@ html[dir="ltr"] .od-log li, html[dir="ltr"] .od-hday li { text-align: left; }
 html[dir="ltr"] .od-res, html[dir="ltr"] .od-edit-res button { text-align: left; }
 html[dir="ltr"] .od-hcol .od-hlab, html[dir="ltr"] .od-hval { direction: ltr; }
 html[dir="ltr"] .od-edit .od-goal, html[dir="ltr"] .od-goal { justify-content: flex-start; }
+/* hamburger + drawer */
+.od-head { display: flex; align-items: center; gap: 12px; }
+.od-head .od-burger { flex: 0 0 auto; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #241e19; border: 1px solid #4a3d32; border-radius: 14px; color: #e0b88f; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-head .od-burger:active { transform: scale(.95); }
+.od-head .od-burger svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.od-head .od-headtxt { flex: 1 1 auto; min-width: 0; }
+.od-scrim { position: fixed; inset: 0; background: #000000aa; z-index: 70; }
+.od-drawer { position: fixed; top: 0; bottom: 0; z-index: 71; width: 88%; max-width: 360px; background: #171310; border-inline-end: 1px solid #3a3029; box-shadow: 0 0 30px #000000aa; display: flex; flex-direction: column; }
+html[dir="rtl"] .od-drawer { right: 0; left: auto; }
+html[dir="ltr"] .od-drawer { left: 0; right: auto; }
+.od-drawer[hidden], .od-scrim[hidden] { display: none; }
+.od-drawer-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid #3a3029; }
+.od-drawer-top strong { font-size: 18px; color: #e0b88f; font-weight: 600; }
+.od-drawer-top button { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: transparent; border: 1px solid #4a3d32; border-radius: 10px; color: #d8bf9f; cursor: pointer; }
+.od-drawer-top button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.od-drawer-body { flex: 1 1 auto; overflow-y: auto; padding: 14px 12px 28px; -webkit-overflow-scrolling: touch; }
+.od-drawer-body .od-card { margin-top: 0; margin-bottom: 14px; }
+body.od-drawer-open { overflow: hidden; }
+</style>
+<style>
+/* ---- sign-in gate ---- */
+html.od-gate .od-app { visibility: hidden; }
+html.od-gate body { overflow: hidden; }
+.od-gate { position: fixed; inset: 0; z-index: 200; background: #1b1713; display: flex; align-items: center; justify-content: center; padding: 28px 22px; text-align: center; overflow-y: auto; }
+.od-gate[hidden] { display: none; }
+.od-gate-in { width: 100%; max-width: 340px; margin: auto; }
+.od-gate-logo { width: 72px; height: 72px; margin: 0 auto 18px; border-radius: 22px; background: #241e19; border: 1px solid #3a3029; display: grid; place-items: center; box-shadow: 0 0 26px #e0b88f22; }
+.od-gate-logo svg { width: 44px; height: 44px; }
+.od-gate h1 { margin: 0 0 10px; font-size: 24px; font-weight: 600; color: #e0b88f; }
+.od-gate-sub { margin: 0 0 22px; font-size: 15px; line-height: 1.6; color: #b9a58f; }
+.od-gate-state[hidden] { display: none; }
+.od-gate-state { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin: 0 0 14px; font-size: 15px; color: #d8bf9f; }
+.od-spin { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid #4a3d32; border-top-color: #e0b88f; animation: odspin .8s linear infinite; }
+@keyframes odspin { to { transform: rotate(360deg); } }
+.od-fb { width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 999px; background: #1877f2; color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-fb[hidden] { display: none; }
+.od-fb:active { transform: scale(.985); }
+.od-fb:disabled { opacity: .65; }
+.od-fb svg { width: 20px; height: 20px; flex: none; }
+.od-gate-err { margin: 14px 0 0; font-size: 14px; line-height: 1.5; color: #e6a08f; }
+.od-gate-err[hidden] { display: none; }
+.od-gate-local { margin: 14px auto 0; padding: 10px 4px; background: none; border: 0; color: #b9a58f; font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.od-gate-local[hidden] { display: none; }
+.od-gate-foot { margin: 26px 0 0; font-size: 12.5px; line-height: 1.7; color: #8f7d6b; }
+.od-gate-foot a { color: #b9a58f; }
+/* ---- signed-in person ---- */
+.od-head .od-avatar { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border-radius: 50%; overflow: hidden; border: 1px solid #4a3d32; background: #2a221c; color: #e0b88f; font: inherit; font-size: 13px; font-weight: 600; display: grid; place-items: center; cursor: pointer; }
+.od-head .od-avatar[hidden] { display: none; }
+.od-head .od-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.od-who { display: flex; align-items: center; gap: 11px; padding: 12px 14px; margin: 0 0 14px; background: #241e19; border: 1px solid #3a3029; border-radius: 14px; }
+.od-who-pic { width: 42px; height: 42px; flex: none; border-radius: 50%; overflow: hidden; background: #2a221c; color: #e0b88f; display: grid; place-items: center; font-size: 15px; font-weight: 600; }
+.od-who-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.od-who-txt { min-width: 0; }
+.od-who-txt strong { display: block; font-size: 15px; font-weight: 600; color: #f0dcc4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.od-who-txt small { display: block; font-size: 12px; color: #8f7d6b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.od-out { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 6px; padding: 14px; background: #241e19; border: 1px solid #3a3029; border-radius: 14px; color: #e6a08f; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.od-out svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
+.od-sync { margin: 0 0 12px; font-size: 12.5px; color: #8f7d6b; }
+.od-sync[hidden] { display: none; }
 </style>
 </head>
 <body>
 <div class="od-app">
 <div class="od-pane is-on" data-pane="today">
   <header class="od-head">
-    <h1 dir="ltr">Organize your day</h1>
-    <p>تغذية اليوم</p>
+    <button type="button" class="od-burger" id="odBurger" aria-label="القائمة" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="od-headtxt">
+      <h1 dir="ltr">Organize your day</h1>
+      <p>تغذية اليوم</p>
+    </div>
   </header>
 
   <section class="od-card">
@@ -393,24 +496,6 @@ html[dir="ltr"] .od-edit .od-goal, html[dir="ltr"] .od-goal { justify-content: f
       <button type="button" data-lang="ar" class="is-on">العربية</button>
       <button type="button" data-lang="en">English</button>
     </div>
-  </section>
-  <section class="od-card" id="backupCard">
-    <h2>النسخة الاحتياطية</h2>
-    <p class="od-note">كل حاجة بتسجلها محفوظة في المتصفح بس. صدّر نسخة في ملف صغير واحتفظ بيه، وارجع استوردها لو غيّرت الموبايل أو مسحت بيانات المتصفح.</p>
-    <div class="od-row">
-      <button type="button" class="od-primary" id="expBtn">صدّر نسخة</button>
-      <button type="button" class="od-ghost" id="impBtn">استورد نسخة</button>
-      <input id="impFile" type="file" accept="application/json,.json" hidden>
-    </div>
-    <p class="od-note" id="bkNote">آخر نسخة اتصدرت: <bdi id="bkLast">ولا مرة</bdi></p>
-    <div class="od-bk-ask" id="bkAsk" hidden>
-      <p id="bkAskText"></p>
-      <div class="od-row">
-        <button type="button" class="od-primary" id="bkYes">أيوه، استورد</button>
-        <button type="button" class="od-ghost" id="bkNo">إلغاء</button>
-      </div>
-    </div>
-    <p class="od-bk-ok" id="bkOk" hidden></p>
   </section>
   <p class="od-foot" id="foot"></p>
   </div>
@@ -882,7 +967,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     renderPhoto();
     renderSweets();
     el.storageNote.hidden = storageOk;
-    el.foot.textContent = 'الأرقام من جدول مدمج فيه ' + FOODS.length + ' أكلة، بقيم تقديرية لكل ١٠٠ جرام مبنية على متوسطات جداول التغذية العامة (زي USDA FoodData Central) ووصفات مصرية شائعة. الأكل البيتي بيختلف حسب الوصفة والدهون والزيت، فالسعرات تقدير مش قياس دقيق. لو الأكلة مش في القايمة الصفحة بتقولك مش لاقيها ومبتغلطش في أكلة تانية. الحساب جوه الصفحة بدون ذكاء اصطناعي. الوجبات والمياه بتتحفظ في المتصفح على الجهاز.';
+    el.foot.textContent = 'الأرقام من جدول مدمج فيه ' + FOODS.length + ' أكلة، بقيم تقديرية لكل ١٠٠ جرام مبنية على متوسطات جداول التغذية العامة (زي USDA FoodData Central) ووصفات مصرية شائعة. الأكل البيتي بيختلف حسب الوصفة والدهون والزيت، فالسعرات تقدير مش قياس دقيق. لو الأكلة مش في القايمة الصفحة بتقولك مش لاقيها ومبتغلطش في أكلة تانية. الحساب جوه الصفحة بدون ذكاء اصطناعي. الوجبات والمياه بتتحفظ في حسابك.';
   }
 
 
@@ -1385,8 +1470,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
 <script>
 (function () {
   'use strict';
-  var KEY_W = 'od-weight.v1', KEY_BK = 'od-bk.v1', KEY_DIET = 'od-diet.v1';
-  var KEYS = ['nutri-log.v2', 'nutri-goal.v1', 'nutri-water.v1', 'od-diet.v1', 'od-weight.v1'];
+  var KEY_W = 'od-weight.v1', KEY_DIET = 'od-diet.v1';
   var DAYN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   var DAYS = ['حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'];
   var MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -1400,7 +1484,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   function dayOf(k) { var p = String(k).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function ts(k) { var t = dayOf(k).getTime(); return isFinite(t) ? t : 0; }
   function niceDate(k) { var d = dayOf(k); return DAYN[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; }
-  function niceShort(k) { var d = dayOf(k); return isFinite(d.getTime()) ? d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear() : k; }
   function round(n) { return Math.round(n); }
   function nf(n) { return String(round(n)); }
   function logNow() { return (window.OD && OD.getLog) ? OD.getLog() : load('nutri-log.v2', []); }
@@ -1692,76 +1775,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     }
   }
 
-  /* ---------- backup ---------- */
-  function packNow() {
-    var data = {};
-    KEYS.forEach(function (k) { var v = localStorage.getItem(k); if (v !== null) data[k] = v; });
-    return { app: 'organize-your-day', kind: 'backup', v: 1, at: new Date().toISOString(), data: data };
-  }
-
-  function doExport() {
-    var pack = packNow(), text = JSON.stringify(pack);
-    var name = 'organize-your-day-' + todayKey() + '.json';
-    try {
-      var blob = new Blob([text], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url; a.download = name;
-      document.body.appendChild(a); a.click();
-      setTimeout(function () { try { URL.revokeObjectURL(url); a.remove(); } catch (e) {} }, 4000);
-    } catch (e) {}
-    save(KEY_BK, { last: todayKey(), size: text.length });
-    var note = $('bkNote'), ok = $('bkOk');
-    var n = Object.keys(pack.data).length;
-    if (note) note.innerHTML = 'آخر نسخة اتصدرت: <bdi>' + niceShort(todayKey()) + '</bdi>';
-    if (ok) { ok.hidden = false; ok.textContent = 'اتعملت النسخة (' + n + ' أقسام، ' + Math.max(1, round(text.length / 1024)) + ' كيلوبايت). الملف نزل في التحميلات باسم ' + name + '.'; }
-    window.__odExported = text;
-  }
-
-  var pending = null;
-
-  function askImport(file) {
-    var ask = $('bkAsk'), txt = $('bkAskText'), ok = $('bkOk');
-    if (ok) ok.hidden = true;
-    var reader = new FileReader();
-    reader.onload = function () {
-      var pack = null;
-      try { pack = JSON.parse(String(reader.result)); } catch (e) { pack = null; }
-      if (!pack || !pack.data || typeof pack.data !== 'object') {
-        if (ask) ask.hidden = true;
-        if (ok) { ok.hidden = false; ok.textContent = 'الملف ده مش نسخة احتياطية من التطبيق.'; }
-        return;
-      }
-      pending = pack;
-      var log = [];
-      try { log = JSON.parse(pack.data['nutri-log.v2'] || '[]'); } catch (e) {}
-      var when = pack.at ? niceShort(String(pack.at).slice(0, 10)) : 'تاريخ مش معروف';
-      if (txt) txt.textContent = 'الملف فيه ' + (Array.isArray(log) ? log.length : 0) + ' وجبة مسجلة، واتعمل في ' + when + '. الاستيراد هيمسح اللي على الجهاز ويحط اللي في الملف.';
-      if (ask) ask.hidden = false;
-    };
-    reader.readAsText(file);
-  }
-
-  function doImport() {
-    if (!pending) return;
-    var d = pending.data, ok = $('bkOk'), ask = $('bkAsk');
-    KEYS.forEach(function (k) { if (typeof d[k] === 'string') { try { localStorage.setItem(k, d[k]); } catch (e) {} } });
-    var log = [], goal = null, water = null;
-    try { log = JSON.parse(d['nutri-log.v2'] || '[]'); } catch (e) {}
-    try { goal = JSON.parse(d['nutri-goal.v1'] || 'null'); } catch (e) {}
-    try { water = JSON.parse(d['nutri-water.v1'] || 'null'); } catch (e) {}
-    if (window.OD && OD.setData) OD.setData({ log: Array.isArray(log) ? log : [], goal: goal, water: water });
-    if (ask) ask.hidden = true;
-    if (ok) {
-      ok.hidden = false;
-      ok.textContent = 'تم الاستيراد: ' + (Array.isArray(log) ? log.length : 0) + ' وجبة. الصفحة هتعيد التحميل بعد لحظة علشان خطة الدايت تتحدث.';
-    }
-    pending = null;
-    renderHist();
-    setTimeout(function () { try { location.reload(); } catch (e) {} }, 5000);
-  }
-
-
   /* ---------- edit / delete one logged meal ---------- */
   var MEALS2 = ['الفطار', 'الغداء', 'العشاء', 'سناك'];
 
@@ -1899,16 +1912,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       });
     }
 
-    var exp = $('expBtn'); if (exp) exp.addEventListener('click', doExport);
-    var imp = $('impBtn'), file = $('impFile');
-    if (imp && file) imp.addEventListener('click', function () { file.click(); });
-    if (file) file.addEventListener('change', function () { var f2 = file.files && file.files[0]; if (f2) askImport(f2); file.value = ''; });
-    var yes = $('bkYes'); if (yes) yes.addEventListener('click', doImport);
-    var no = $('bkNo');
-    if (no) no.addEventListener('click', function () { pending = null; var a = $('bkAsk'); if (a) a.hidden = true; });
-
-    var last = load(KEY_BK, null);
-    if (last && last.last) { var bl = $('bkLast'); if (bl) bl.textContent = niceShort(last.last); }
 
     window.odProgressRefresh = renderHist;
     window.odDecorateRow = decorateRow;
@@ -1920,6 +1923,17 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 </script>
+<div class="od-scrim" id="odScrim" hidden></div>
+<aside class="od-drawer" id="odDrawer" hidden aria-label="القائمة">
+  <div class="od-drawer-top">
+    <strong>القائمة</strong>
+    <button type="button" id="odDrawerClose" aria-label="إغلاق">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="od-drawer-body" id="odDrawerBody"></div>
+</aside>
+
 <script>
 (function () {
   'use strict';
@@ -2047,14 +2061,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     'حلويات شرقية': 'Oriental sweets',
     'القيم لكل حصة عادية (قطعة أو حبة). اضغط على أي حلو يتحط في خانة الوجبة فوق، وبعدين اضغط «إضافة وجبة +».':
       'Values are per normal serving. Tap a sweet to put it in the meal box above, then tap «Add meal +».',
-    'النسخة الاحتياطية': 'Backup',
-    'كل حاجة بتسجلها محفوظة في المتصفح بس. صدّر نسخة في ملف صغير واحتفظ بيه، وارجع استوردها لو غيّرت الموبايل أو مسحت بيانات المتصفح.':
-      'Everything you log is stored in this browser only. Export a copy to a small file and keep it, then import it back if you change phones or clear browser data.',
-    'صدّر نسخة': 'Export a copy',
-    'استورد نسخة': 'Import a copy',
-    'آخر نسخة اتصدرت:': 'Last export:',
-    'ولا مرة': 'never',
-    'أيوه، استورد': 'Yes, import',
     'إلغاء': 'Cancel',
     'الإعدادات': 'Settings',
     'اختار لغة التطبيق. التغيير بيتحفظ لوحده.' : 'Choose the app language. The change is saved.',
@@ -2082,9 +2088,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     'هدفك': 'Your goal',
     'النوع': 'Sex',
     'مستوى الحركة': 'Activity level',
-    'تم الاستيراد:': 'Imported:',
-    'الملف ده مش نسخة احتياطية من التطبيق.': "That file isn't a backup from this app.",
-    'تاريخ مش معروف': 'unknown date',
     'اتسجل في': 'Logged in',
     'اتسجل وزن النهاردة:': "Today's weight saved:",
     'اكتب وزن بين 25 و250 كجم.': 'Enter a weight between 25 and 250 kg.',
@@ -2100,6 +2103,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     'احفظ': 'Save',
     'إغلاق': 'Close',
     'التنقل': 'Navigation',
+    'القائمة': 'Menu',
     'اكتب اسم الأكلة: فراخ، رز، بيض، جبنة': 'Type a food: chicken, rice, egg, cheese',
     'مثال: ٢ بيضة، رغيف عيش بلدي، ١٥٠ جرام فراخ مشوية': 'Example: 2 eggs, a baladi loaf, 150 g grilled chicken',
     'اكتب الوجبة': 'Type the meal',
@@ -2146,12 +2150,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     [/^([\d.,]+) من ([\d.,]+)$/, '$1 of $2'],
     [/^إجمالي يوم الأكل ([\d.,]+) سعرة، وهدفك ([\d.,]+) سعرة\.$/, 'Day total $1 kcal, your goal $2 kcal.'],
     [/^([\d.,]+) من ([\d.,]+) أكواب اليوم\. اضغط على الكوب علشان تسجله\.$/, '$1 of $2 cups today. Tap a cup to log it.'],
-    [/^الملف فيه ([\d.,]+) وجبة مسجلة، واتعمل في (.*)\. الاستيراد هيمسح اللي على الجهاز ويحط اللي في الملف\.$/,
-      'The file has $1 logged meals and was made on $2. Importing replaces what is on this phone with what is in the file.'],
-    [/^اتعملت النسخة \(([\d.,]+) أقسام، ([\d.,]+) كيلوبايت\)\. الملف نزل في التحميلات باسم (.*)\.$/,
-      'Copy made ($1 sections, $2 KB). The file was saved to Downloads as $3.'],
-    [/^تم الاستيراد: ([\d.,]+) وجبة\. الصفحة هتعيد التحميل بعد لحظة علشان خطة الدايت تتحدث\.$/,
-      'Imported: $1 meals. The page will reload in a moment so the diet plan updates.'],
     [/^تحذف «(.*)» \(([\d.,]+) سعرة\)؟$/, 'Delete «$1» ($2 kcal)?'],
     [/^اتسجل في (.*): (.*) — ([\d.,]+) سعرة\.$/, function (m, meal, name, kc) { return 'Logged in ' + (DICT[meal] || meal) + ': ' + name + ' — ' + kc + ' kcal.'; }],
     [/^اتسجل وزن النهاردة: ([\d.,]+) كجم\.$/, "Today's weight saved: $1 kg."],
@@ -2173,7 +2171,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     [/^مش لاقي الأكلة دي في القايمة، ومسجلتش حاجة بدالها: (.*)\. جرّب اسم تاني أو اكتب مكوناتها لوحدها.*$/,
       "I couldn't find that food in the list, so nothing was logged instead: $1. Try another name or list its ingredients."],
     [/^الأرقام من جدول مدمج فيه ([\d]+) أكلة.*$/,
-      'Numbers come from a built-in table of $1 foods, with estimates per 100 g based on general nutrition tables and common Egyptian recipes. Home cooking varies, so calories are an estimate, not a measurement. If a food is missing the page says so rather than guessing another one. All the maths runs in the page with no AI. Meals and water are saved in this browser.']
+      'Numbers come from a built-in table of $1 foods, with estimates per 100 g based on general nutrition tables and common Egyptian recipes. Home cooking varies, so calories are an estimate, not a measurement. If a food is missing the page says so rather than guessing another one. All the maths runs in the page with no AI. Meals and water are saved in your account.']
   ];
 
   function tr(text) {
@@ -2257,6 +2255,484 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
   window.odLang = lang;
   window.odTr = tr;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  function boot() {
+    var burger = document.getElementById('odBurger');
+    var drawer = document.getElementById('odDrawer');
+    var scrim = document.getElementById('odScrim');
+    var body = document.getElementById('odDrawerBody');
+    var close = document.getElementById('odDrawerClose');
+    if (!burger || !drawer || !scrim || !body) return;
+
+    var logBox = document.getElementById('logBox');
+    var logCard = logBox ? logBox.closest('section') : null;
+    if (logCard) body.appendChild(logCard);
+
+    function open() {
+      drawer.hidden = false;
+      scrim.hidden = false;
+      drawer.setAttribute('aria-expanded', 'true');
+      burger.setAttribute('aria-expanded', 'true');
+      document.body.classList.add('od-drawer-open');
+    }
+    function shut() {
+      drawer.hidden = true;
+      scrim.hidden = true;
+      drawer.setAttribute('aria-expanded', 'false');
+      burger.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('od-drawer-open');
+    }
+    burger.addEventListener('click', function () {
+      if (drawer.hidden) open(); else shut();
+    });
+    if (close) close.addEventListener('click', shut);
+    scrim.addEventListener('click', shut);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') shut(); });
+    window.odDrawerClose = shut;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<div class="od-gate" id="odGate" aria-live="polite">
+  <div class="od-gate-in">
+    <div class="od-gate-logo" aria-hidden="true">
+      <svg viewBox="0 0 44 44">
+        <circle cx="22" cy="22" r="16.5" fill="none" stroke="#382e27" stroke-width="3"/>
+        <path d="M22 5.5a16.5 16.5 0 0 1 14.3 8.3" fill="none" stroke="#e0b88f" stroke-width="3" stroke-linecap="round"/>
+        <g stroke="#f0dcc4" stroke-width="2.1" stroke-linecap="round" fill="none">
+          <path d="M15.8 13.5v3.9a2.2 2.2 0 0 0 4.4 0v-3.9"/>
+          <path d="M18 13.5v17.5"/>
+          <path d="M26.2 21.3v9.7"/>
+          <ellipse cx="26.2" cy="17.4" rx="3" ry="3.9"/>
+        </g>
+      </svg>
+    </div>
+    <h1 dir="ltr">Organize your day</h1>
+    <p class="od-gate-sub" data-ar="سجّل دخول بحسابك علشان وجباتك وتمارينك وإعداداتك تتحفظ وتفضل معاك على أي موبايل." data-en="Sign in so your meals, workouts and settings are saved and follow you to any phone.">سجّل دخول بحسابك علشان وجباتك وتمارينك وإعداداتك تتحفظ وتفضل معاك على أي موبايل.</p>
+    <p class="od-gate-state" id="odGateState"><span class="od-spin" aria-hidden="true"></span><span id="odGateStateTxt" data-ar="بنجهّز حسابك…" data-en="Checking your account…">بنجهّز حسابك…</span></p>
+    <button type="button" class="od-fb" id="odFbBtn" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.9h2.54V9.85c0-2.52 1.49-3.92 3.77-3.92 1.09 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.78-1.63 1.57v1.89h2.78l-.45 2.9h-2.33V22C18.34 21.24 22 17.08 22 12.06z"/></svg>
+      <span data-ar="متابعة بفيسبوك" data-en="Continue with Facebook">متابعة بفيسبوك</span>
+    </button>
+    <p class="od-gate-err" id="odGateErr" hidden></p>
+    <button type="button" class="od-gate-local" id="odLocal" hidden data-ar="افتح التطبيق من غير حساب (بياناتك هتفضل على الجهاز ده لوحده)" data-en="Open without an account (data stays on this device only)">افتح التطبيق من غير حساب (بياناتك هتفضل على الجهاز ده لوحده)</button>
+    <p class="od-gate-foot">
+      <span data-ar="بياناتك بتتحفظ في حسابك على Firebase، ومش بتتباع ولا بتتشارك مع أي معلن." data-en="Your data is saved in your own Firebase account. It is never sold or shared with advertisers.">بياناتك بتتحفظ في حسابك على Firebase، ومش بتتباع ولا بتتشارك مع أي معلن.</span><br>
+      <a href="privacy.html" data-ar="سياسة الخصوصية" data-en="Privacy policy">سياسة الخصوصية</a> · <a href="delete-data.html" data-ar="حذف بياناتك" data-en="Delete your data">حذف بياناتك</a>
+    </p>
+  </div>
+</div>
+<script>
+(function () {
+  if (window.odLang === 'en') {
+    var els = document.querySelectorAll('#odGate [data-en]');
+    Array.prototype.forEach.call(els, function (el) { el.textContent = el.getAttribute('data-en'); });
+  }
+  /* if the Firebase script cannot load at all (offline, blocked CDN), do not
+     leave the person staring at a spinner: offer the app without an account */
+  var EN = window.odLang === 'en';
+  var loc0 = document.getElementById('odLocal');
+  if (loc0) loc0.addEventListener('click', function () {
+    var g = document.getElementById('odGate');
+    if (g) g.hidden = true;
+    document.documentElement.classList.remove('od-gate');
+    try { sessionStorage.setItem('od-local-mode', '1'); } catch (e) {}
+  });
+  setTimeout(function () {
+    var g = document.getElementById('odGate');
+    if (!g || g.hidden || window.odAuthReady) return;
+    var btn = document.getElementById('odFbBtn');
+    if (btn && !btn.hidden) return;
+    var st = document.getElementById('odGateState');
+    var err = document.getElementById('odGateErr');
+    var loc = document.getElementById('odLocal');
+    if (st) st.hidden = true;
+    if (err) {
+      err.hidden = false;
+      err.textContent = EN ? 'Could not reach the sign-in service.' : 'مش قادرين نوصل لخدمة تسجيل الدخول.';
+    }
+    if (loc) loc.hidden = false;
+  }, 6000);
+})();
+</script>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import { getAuth, onAuthStateChanged, getRedirectResult, signInWithRedirect, signInWithPopup, FacebookAuthProvider, signOut } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, getDocs, setDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+(function () {
+  'use strict';
+
+  var CFG = window.OD_FIREBASE_CONFIG || {};
+  var EN = window.odLang === 'en';
+  var KEYS = ['nutri-log.v2', 'nutri-goal.v1', 'nutri-water.v1', 'od-diet.v1', 'od-weight.v1', 'od-lang.v1'];
+  var SAVED = 'od-account';          // marks a device that signed in before
+  var SYNCED = 'od-synced';          // one reload per sign-in, no more
+
+  function T(ar, en) { return EN ? en : ar; }
+  function $(id) { return document.getElementById(id); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  var app = null, auth = null, db = null, uid = null, user0 = null;
+  var muted = false, dirty = {}, timer = null, last = {}, watching = false, failed = false, entering = false;
+
+  /* ---------------- gate ---------------- */
+
+  function setState(txt) {
+    var st = $('odGateState'), t = $('odGateStateTxt');
+    if (!st) return;
+    st.hidden = false;
+    if (t) t.textContent = txt;
+  }
+  function btnLabel(txt) {
+    var b = $('odFbBtn');
+    if (!b) return;
+    var s = b.querySelector('span');
+    if (s) s.textContent = txt;
+  }
+  function gate(mode, msg) {
+    var g = $('odGate'); if (!g) return;
+    var st = $('odGateState'), btn = $('odFbBtn'), err = $('odGateErr'), loc = $('odLocal');
+    g.hidden = false;
+    document.documentElement.classList.add('od-gate');
+    if (err) { err.hidden = true; err.textContent = ''; }
+    if (loc) loc.hidden = true;
+    if (mode === 'login') {
+      if (st) st.hidden = true;
+      if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(T('متابعة بفيسبوك', 'Continue with Facebook')); }
+    } else if (mode === 'busy') {
+      setState(T('بنسجل دخول…', 'Signing you in…'));
+      if (btn) btn.disabled = true;
+    } else if (mode === 'error') {
+      if (st) st.hidden = true;
+      if (btn) { btn.hidden = false; btn.disabled = false; btnLabel(auth ? T('جرّب تاني', 'Try again') : T('متابعة بفيسبوك', 'Continue with Facebook')); }
+      if (err) { err.hidden = false; err.textContent = msg || T('حصلت مشكلة، جرّب تاني.', 'Something went wrong. Try again.'); }
+      if (loc) loc.hidden = false;
+    } else {
+      setState(T('بنجهّز حسابك…', 'Checking your account…'));
+      if (btn) btn.hidden = true;
+    }
+  }
+  function unlock() {
+    var g = $('odGate');
+    if (g) g.hidden = true;
+    document.documentElement.classList.remove('od-gate');
+    window.odAuthReady = true;
+  }
+
+  function msgOf(e) {
+    var c = (e && e.code) || '';
+    if (c === 'auth/invalid-api-key' || c === 'auth/configuration-not-found' || c === 'auth/api-key-not-valid') {
+      return T('إعدادات Firebase لسه مش مظبوطة. حطّ المفاتيح في أول الملف.', 'Firebase is not set up yet. Fill in the config at the top of the file.');
+    }
+    if (c === 'auth/unauthorized-domain') {
+      return T('الدومين ده مش مضاف في Firebase > Authentication > Settings.', 'This domain is not in Firebase > Authentication > Settings.');
+    }
+    if (c === 'auth/network-request-failed') {
+      return T('مفيش نت. وصّل النت وجرّب تاني.', 'No internet. Connect and try again.');
+    }
+    if (c === 'auth/operation-not-allowed') {
+      return T('تسجيل الدخول بفيسبوك مش مفعّل في Firebase.', 'Facebook sign-in is not enabled in Firebase.');
+    }
+    if (c === 'auth/account-exists-with-different-credential') {
+      return T('الإيميل ده مسجل بطريقة تانية.', 'That email is already registered another way.');
+    }
+    return (e && (e.message || e.code)) || T('حصلت مشكلة، جرّب تاني.', 'Something went wrong. Try again.');
+  }
+
+  /* ---------------- local storage helpers ---------------- */
+
+  function readAll() {
+    var o = {};
+    KEYS.forEach(function (k) { try { o[k] = localStorage.getItem(k); } catch (e) { o[k] = null; } });
+    return o;
+  }
+  function writeLocal(k, v) {
+    muted = true;
+    try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    muted = false;
+  }
+  function clearKeys() {
+    muted = true;
+    KEYS.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    muted = false;
+    dirty = {};
+  }
+
+  /* ---------------- firestore ---------------- */
+
+  async function loadStore() {
+    var snap = await getDocs(collection(db, 'users', uid, 'store'));
+    var map = {};
+    snap.forEach(function (d) {
+      var o = d.data() || {};
+      if (typeof o.v === 'string') map[d.id] = o.v;
+    });
+    return map;
+  }
+  function putKeys(map) {
+    var jobs = Object.keys(map).map(function (k) {
+      return setDoc(doc(db, 'users', uid, 'store', k), { v: map[k], updatedAt: serverTimestamp() });
+    });
+    return Promise.all(jobs);
+  }
+  function saveProfile(u) {
+    try {
+      setDoc(doc(db, 'users', uid), {
+        name: u.displayName || '', email: u.email || '', photo: u.photoURL || '',
+        seenAt: serverTimestamp(), schema: 1
+      }, { merge: true }).catch(function () {});
+    } catch (e) {}
+  }
+
+  /* ---------------- sync out ---------------- */
+
+  function checkAll() {
+    var cur = readAll();
+    var hit = false;
+    KEYS.forEach(function (k) {
+      if (cur[k] !== last[k]) {
+        if (cur[k] === null) { /* removed locally: leave the account copy alone */ }
+        else { dirty[k] = cur[k]; hit = true; }
+        last[k] = cur[k];
+      }
+    });
+    if (hit) schedule();
+  }
+  function bump(k) {
+    if (KEYS.indexOf(k) < 0 || muted || !uid) return;
+    dirty[k] = localStorage.getItem(k);
+    if (dirty[k] === null) delete dirty[k];
+    schedule();
+  }
+  function schedule() {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(flush, 1200);
+  }
+  function flush() {
+    timer = null;
+    checkAll();
+    var keys = Object.keys(dirty);
+    if (!keys.length) return Promise.resolve();
+    if (!uid || !db || failed) return Promise.resolve();
+    var payload = {};
+    keys.forEach(function (k) { payload[k] = dirty[k]; delete dirty[k]; });
+    return putKeys(payload).catch(function () {
+      Object.keys(payload).forEach(function (k) { if (!(k in dirty)) dirty[k] = payload[k]; });
+    });
+  }
+  function startWatch() {
+    if (watching) return;
+    watching = true;
+    last = readAll();
+    try {
+      var proto = Object.getPrototypeOf(window.localStorage);
+      var desc = Object.getOwnPropertyDescriptor(proto, 'setItem');
+      if (desc && typeof desc.value === 'function') {
+        var orig = desc.value;
+        Object.defineProperty(proto, 'setItem', {
+          configurable: true, writable: true,
+          value: function (k, v) { orig.call(this, k, v); if (this === window.localStorage) bump(String(k)); }
+        });
+      }
+    } catch (e) {}
+    setInterval(checkAll, 2500);
+    window.addEventListener('pagehide', function () { flush(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') flush();
+    });
+  }
+
+  /* ---------------- who is signed in ---------------- */
+
+  function initial(name) { return (name || '?').trim().charAt(0).toUpperCase(); }
+  function paint(user) {
+    user0 = user;
+    var name = user.displayName || (user.email ? String(user.email).split('@')[0] : T('حسابك', 'Your account'));
+    var photo = user.photoURL || '';
+
+    var av = $('odAvatar');
+    if (!av) {
+      av = document.createElement('button');
+      av.type = 'button';
+      av.id = 'odAvatar';
+      av.className = 'od-avatar';
+      av.setAttribute('aria-label', T('حسابك', 'Your account'));
+      av.title = name;
+      av.addEventListener('click', function () {
+        var d = $('odDrawer');
+        if (d && d.hidden) { var b = $('odBurger'); if (b) b.click(); }
+      });
+      var head = document.querySelector('.od-head');
+      if (head) head.appendChild(av);
+    }
+    av.innerHTML = photo
+      ? '<img alt="" referrerpolicy="no-referrer" src="' + photo + '">'
+      : initial(name);
+    av.hidden = false;
+
+    var body = $('odDrawerBody');
+    if (body) {
+      var who = $('odWho');
+      if (!who) {
+        who = document.createElement('div');
+        who.id = 'odWho';
+        who.className = 'od-who';
+        body.insertBefore(who, body.firstChild);
+      }
+      who.innerHTML = '<span class="od-who-pic"></span><span class="od-who-txt"><strong></strong><small></small></span>';
+      var pic = who.querySelector('.od-who-pic');
+      if (photo) {
+        var img = document.createElement('img');
+        img.alt = ''; img.referrerPolicy = 'no-referrer'; img.src = photo;
+        pic.appendChild(img);
+      } else pic.textContent = initial(name);
+      who.querySelector('strong').textContent = name;
+      who.querySelector('small').textContent = user.email || T('مسجل الدخول بفيسبوك', 'Signed in with Facebook');
+
+      var out = $('odOut');
+      if (!out) {
+        out = document.createElement('button');
+        out.type = 'button';
+        out.id = 'odOut';
+        out.className = 'od-out';
+        out.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l-4 4 4 4M6 12h9"/></svg><span></span>';
+        body.appendChild(out);
+        out.addEventListener('click', doSignOut);
+      }
+      out.querySelector('span').textContent = T('تسجيل الخروج', 'Sign out');
+    }
+  }
+  function unpaint() {
+    ['odAvatar', 'odWho', 'odOut'].forEach(function (id) {
+      var el = $(id);
+      if (el && el.parentNode) el.parentNode.removeChild(el);
+    });
+  }
+
+  async function enter(user) {
+    if (entering) return;
+    entering = true;
+    uid = user.uid;
+    paint(user);
+    gate('checking');
+    var map = null;
+    try { map = await loadStore(); } catch (e) { map = null; }
+
+    if (map) {
+      var local = readAll();
+      var up = {}, override = false;
+      KEYS.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(map, k)) {
+          if (local[k] !== map[k]) { writeLocal(k, map[k]); override = true; }
+        } else if (local[k] !== null) {
+          up[k] = local[k];
+        }
+      });
+      if (Object.keys(up).length) { try { await putKeys(up); } catch (e) {} }
+      saveProfile(user);
+      if (override && !sessionStorage.getItem(SYNCED)) {
+        try { sessionStorage.setItem(SYNCED, '1'); } catch (e) {}
+        location.reload();
+        return;
+      }
+    }
+    unlock();
+    startWatch();
+    try { localStorage.setItem(SAVED, '1'); } catch (e) {}
+    entering = false;
+  }
+
+  function leave() {
+    entering = false;
+    uid = null;
+    unpaint();
+    try { sessionStorage.removeItem(SYNCED); } catch (e) {}
+    gate('login');
+  }
+
+  async function doSignOut() {
+    try { await Promise.race([flush(), wait(2000)]); } catch (e) {}
+    clearKeys();
+    try { sessionStorage.removeItem(SYNCED); } catch (e) {}
+    try { await signOut(auth); } catch (e) {}
+    location.reload();
+  }
+
+  /* ---------------- sign in ---------------- */
+
+  function bind() {
+    var btn = $('odFbBtn');
+    if (btn) btn.addEventListener('click', function () {
+      if (!auth) { gate('error', msgOf({ code: 'auth/invalid-api-key' })); return; }
+      gate('busy');
+      var provider = new FacebookAuthProvider();
+      provider.setCustomParameters({ display: 'popup' });
+      var mobile = /Android|iPhone|iPad|iPod|Mobile|Opera Mini/i.test(navigator.userAgent);
+      var go = mobile ? signInWithRedirect(auth, provider) : signInWithPopup(auth, provider);
+      Promise.resolve(go).catch(function (e) {
+        var c = (e && e.code) || '';
+        if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment' || c === 'auth/cancelled-popup-request') {
+          signInWithRedirect(auth, provider).catch(function (e2) { gate('error', msgOf(e2)); });
+          return;
+        }
+        if (c === 'auth/popup-closed-by-user') { gate('login'); return; }
+        gate('error', msgOf(e));
+      });
+    });
+    var loc = $('odLocal');
+    if (loc) loc.addEventListener('click', function () {
+      try { sessionStorage.setItem('od-local-mode', '1'); } catch (e) {}
+      unlock();
+    });
+  }
+
+  function boot() {
+    window.odAuthReady = true;
+    bind();
+    try {
+      if (!CFG || !CFG.apiKey || /^PASTE/.test(CFG.apiKey)) throw { code: 'auth/invalid-api-key' };
+      app = initializeApp(CFG);
+      auth = getAuth(app);
+      try {
+        db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+      } catch (e1) {
+        /* private mode / no IndexedDB: run without the offline cache */
+        db = initializeFirestore(app, {});
+      }
+    } catch (e) {
+      failed = true;
+      gate('error', msgOf(e));
+      return;
+    }
+
+    getRedirectResult(auth).catch(function (e) {
+      var g = $('odGate');
+      if (g && !g.hidden) gate('error', msgOf(e));
+    });
+
+    onAuthStateChanged(auth, function (user) {
+      if (user) enter(user);
+      else leave();
+    }, function (e) {
+      gate('error', msgOf(e));
+    });
+  }
+
+  /* the local-only escape hatch survives a reload in the same tab */
+  try {
+    if (sessionStorage.getItem('od-local-mode') === '1') { window.odAuthReady = true; unlock(); }
+    else if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  } catch (e) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
 })();
 </script>
 </body>
