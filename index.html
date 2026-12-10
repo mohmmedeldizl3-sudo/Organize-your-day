@@ -355,7 +355,7 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
 .od-acct-id { min-width: 0; }
 .od-acct-id strong { display: block; font-size: 17px; font-weight: 600; color: #f0dcc4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .od-acct-id small { display: block; font-size: 12.5px; color: #8f7d6b; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
-.od-photo-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.od-photo-row { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
 .od-photo-row[hidden] { display: none !important; }
 .od-photo-btn { margin-top: 0; width: 100%; min-height: 40px; border-radius: 12px; border: 1px solid #4a3d32; background: #1f1a16; color: #e0b88f; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; -webkit-tap-highlight-color: transparent; }
 .od-photo-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -541,10 +541,6 @@ html[dir="ltr"] .od-out, html[dir="ltr"] .od-who { text-align: left; }
       </span>
     </div>
     <div class="od-photo-row" id="aPhotoRow" hidden>
-      <button type="button" class="od-photo-btn" id="aPhoto">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>
-        <span>تحديث الصورة</span>
-      </button>
       <button type="button" class="od-photo-btn" id="aUpload">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M7.5 9.5 12 5l4.5 4.5M4 16v2.5a1.5 1.5 0 0 0 1.5 1.5h13a1.5 1.5 0 0 0 1.5-1.5V16"/></svg>
         <span>ارفع صورة</span>
@@ -2187,8 +2183,6 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       "Sign in again, then retry the delete",
     'اكتب وزن بين 55 و551 باوند.':
       "Enter a weight between 55 and 551 lb.",
-    'تحديث الصورة':
-      "Update my picture",
     'ارفع صورة':
       "Upload a photo",
     'بنجهّز صورتك…':
@@ -2648,48 +2642,14 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     try { if (u) localStorage.setItem(LOCAL_PHOTO, u); else localStorage.removeItem(LOCAL_PHOTO); } catch (e) {}
   }
 
-  function graphPhoto(user) {
-    try {
-      var pd = (user && user.providerData) || [];
-      for (var i = 0; i < pd.length; i++) {
-        var p = pd[i] || {};
-        if (String(p.providerId || '').indexOf('facebook') >= 0 && p.uid) {
-          return 'https://graph.facebook.com/' + encodeURIComponent(p.uid) + '/picture?type=large';
-        }
-      }
-    } catch (e) {}
-    return '';
-  }
-  /* the picture we resolved with his own token wins: Facebook hands Firebase the
-     grey silhouette when the picture is not public, and that URL loads fine */
+  /* his own photo first: the device cache, then the copy in his account, and only
+     then whatever the provider handed us (which may be Facebook's grey silhouette) */
   function photoOf(user) {
     var p = '';
     try { p = (user && user.photoURL) || ''; } catch (e) {}
-    return cachedPhoto() || profilePhoto || p || graphPhoto(user) || '';
+    return cachedPhoto() || profilePhoto || p || '';
   }
   window.odPhotoUrl = function (user) { try { return photoOf(user); } catch (e) { return ''; } };
-
-  /* ask Facebook for the picture with the token he just signed in with. the
-     token is used once here and never stored anywhere */
-  function tokenPhoto(cred, user) {
-    var tok = (cred && cred.accessToken) || '';
-    if (!tok) return Promise.resolve({ ok: false, code: 'od/no-token' });
-    var url = 'https://graph.facebook.com/me?fields=id,name,picture.type(large)&access_token=' + encodeURIComponent(tok);
-    return fetch(url, { credentials: 'omit' }).then(function (r) {
-      if (!r || !r.ok) return { ok: false, code: 'od/graph-failed' };
-      return r.json().then(function (d) {
-        var pic = d && d.picture && d.picture.data;
-        var p = (pic && pic.url) || '';
-        if (!p) return { ok: false, code: 'od/graph-failed' };
-        if (pic.is_silhouette) return { ok: false, code: 'od/no-picture' };
-        profilePhoto = p;
-        setCachedPhoto(p);
-        try { paint(user0 || user || {}); } catch (e) {}
-        try { saveProfile(user0 || user || {}); } catch (e) {}
-        return { ok: true, code: '', url: p };
-      });
-    }).catch(function () { return { ok: false, code: 'od/graph-failed' }; });
-  }
 
   /* a photo he picked on his own phone: it goes in the same two places the
      Facebook one would, and it wins over every remote source */
@@ -2967,7 +2927,6 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     if (window.odAccountPaint) { try { odAccountPaint(user); } catch (e) {} }
     var name = user.displayName || (user.email ? String(user.email).split('@')[0] : T('حسابك', 'Your account'));
     var photo = photoOf(user);
-    var alt = graphPhoto(user);
 
     var av = $('odAvatar');
     if (!av) {
@@ -2985,16 +2944,13 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       var head = document.querySelector('.od-head');
       if (head) head.appendChild(av);
     }
-    /* an <img> that really carries the URL; if the picture will not load, try the
-       other URL once and then settle on the silhouette instead of a broken icon */
+    /* an <img> that really carries the URL; if it will not load, settle on his
+       initial instead of a broken image icon */
     av.textContent = '';
     if (photo) {
       var im0 = document.createElement('img');
       im0.alt = ''; im0.referrerPolicy = 'no-referrer'; im0.src = photo;
-      im0.addEventListener('error', function () {
-        if (alt && im0.src !== alt) { im0.src = alt; alt = ''; return; }
-        av.textContent = initial(name);
-      });
+      im0.addEventListener('error', function () { av.textContent = initial(name); });
       av.appendChild(im0);
     } else av.textContent = initial(name);
     av.hidden = false;
@@ -3178,20 +3134,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       .catch(function (e) { return { ok: false, code: (e && e.code) || '', message: (e && e.message) || String(e) }; });
   }
 
-  /* the token only exists at sign-in, so this gets a fresh one without signing out */
-  function refreshPhoto() {
-    var u = (auth && auth.currentUser) || user0;
-    if (!auth || !u) return Promise.resolve({ ok: false, code: 'od/not-signed-in' });
-    var provider = new FacebookAuthProvider();
-    provider.setCustomParameters({ display: 'popup' });
-    return reauthenticateWithPopup(u, provider).then(function (res) {
-      return tokenPhoto(res && res.credential, (res && res.user) || u);
-    }).catch(function (e) {
-      return { ok: false, code: (e && e.code) || '', message: (e && e.message) || String(e) };
-    });
-  }
-
-  window.odAuth = { signOut: function () { return doSignOut(); }, deleteAccount: deleteAccount, reauth: reauth, refreshPhoto: refreshPhoto };
+  window.odAuth = { signOut: function () { return doSignOut(); }, deleteAccount: deleteAccount, reauth: reauth };
 
   async function doSignOut() {
     try { await Promise.race([flush(), wait(2000)]); } catch (e) {}
@@ -3224,10 +3167,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
     var provider = new FacebookAuthProvider();
     provider.setCustomParameters({ display: 'popup' });
     signInWithPopup(auth, provider).then(function (res) {
-      if (res && res.user) {
-        enter(res.user);
-        tokenPhoto(res.credential, res.user);
-      }
+      if (res && res.user) enter(res.user);
     }).catch(function (e) {
       var c = (e && e.code) || '';
       try { console.error('[od-auth] signInWithPopup failed', c, (e && e.message) || e); } catch (x) {}
@@ -3272,11 +3212,7 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
 
     getRedirectResult(auth).then(function (res) {
       try { sessionStorage.removeItem(REDIRECTING); } catch (e) {}
-      if (res && res.user) {
-        enter(res.user);
-        tokenPhoto(res.credential, res.user);
-        return;
-      }
+      if (res && res.user) { enter(res.user); return; }
       if (cameBack) {
         gate('error', T('رجعت من فيسبوك من غير ما الحساب يتفتح. جرّب تاني.', 'Came back from Facebook without a signed-in account. Try again.'),
           { code: 'od/no-redirect-result', message: 'getRedirectResult returned no user' });
@@ -3579,25 +3515,6 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
       else { try { localStorage.setItem(K_GOAL, String(s.kcal)); } catch (e) {} }
       var ok = $('aApplied');
       if (ok) { ok.hidden = false; ok.textContent = T('اتحفظت كهدفك اليومي: ' + s.kcal + ' سعرة.', 'Saved as your daily goal: ' + s.kcal + ' kcal.'); }
-    });
-
-    var ph = $('aPhoto');
-    if (ph) ph.addEventListener('click', function () {
-      if (!window.odAuth || !odAuth.refreshPhoto) return;
-      ph.disabled = true;
-      var msg = $('aPhotoMsg');
-      if (msg) { msg.hidden = false; msg.className = 'od-note od-photo-msg'; msg.textContent = T('بنجيب صورتك…', 'Fetching your picture…'); }
-      Promise.resolve(odAuth.refreshPhoto()).then(function (r) {
-        ph.disabled = false;
-        if (r && r.ok) {
-          if (msg) { msg.className = 'od-note od-photo-msg od-ok'; msg.textContent = T('اتحدثت صورتك.', 'Your picture is updated.'); }
-          if (window.odAuthUser) { try { paintUser(window.odAuthUser); } catch (e) {} }
-        } else if (msg) {
-          msg.className = 'od-note od-photo-msg od-warn';
-          msg.textContent = T('مقدرناش نجيب صورتك من فيسبوك. جرّب تاني بعد شوية.', 'Could not get your picture from Facebook. Try again in a moment.')
-            + (r && r.code ? ' (' + r.code + ')' : '');
-        }
-      });
     });
 
     /* his own photo, resized on the phone: no upload service, no console setup */
