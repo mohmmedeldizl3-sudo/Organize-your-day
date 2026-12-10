@@ -205,6 +205,25 @@ textarea.od-input { resize: vertical; }
 .od-bk-ok { font-size: 12px; color: #a8c49a; margin: 10px 0 0; line-height: 1.6; }
 .od-bk-ask { border: 1px solid #6b5a3f; background: #2b241d; border-radius: 12px; padding: 12px; margin-top: 12px; }
 .od-bk-ask p { margin: 0 0 10px; font-size: 13px; color: #e6c26a; line-height: 1.6; }
+
+/* edit / delete a logged meal */
+.od-log li { flex-wrap: wrap; }
+.od-li-act { flex: 1 0 100%; display: flex; gap: 8px; margin-top: 8px; }
+.od-mini { font: inherit; font-size: 12px; color: #ecd2b4; background: transparent; border: 1px solid #4a3d32; border-radius: 999px; padding: 0 14px; min-height: 34px; cursor: pointer; }
+.od-mini-del { color: #e08a7a; border-color: #6b3f36; }
+.od-edit { flex: 1 0 100%; border: 1px solid #6b5a3f; background: #2b241d; border-radius: 12px; padding: 12px; margin-top: 8px; }
+.od-edit label { display: block; font-size: 11px; color: #b9a58f; margin: 8px 0 4px; }
+.od-edit label:first-child { margin-top: 0; }
+.od-edit .od-input { margin: 0; }
+.od-edit-res { display: grid; gap: 6px; margin-top: 6px; }
+.od-edit-res button { text-align: right; font: inherit; font-size: 13px; color: #ecd2b4; background: #241e19; border: 1px solid #4a3d32; border-radius: 10px; padding: 8px 10px; min-height: 40px; cursor: pointer; }
+.od-edit .od-goal { margin-top: 4px; }
+.od-edit .od-goal button { min-height: 38px; font-size: 13px; padding: 0 12px; }
+.od-edit-row { display: flex; gap: 8px; margin-top: 12px; }
+.od-edit-row .od-primary { min-height: 42px; }
+.od-edit-row .od-ghost { min-height: 42px; }
+.od-ask { flex: 1 0 100%; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; border: 1px solid #6b3f36; background: #2b211d; border-radius: 12px; padding: 10px; }
+.od-ask p { margin: 0; font-size: 12px; color: #e6c26a; flex: 1 1 140px; line-height: 1.6; }
 </style>
 </head>
 <body>
@@ -727,6 +746,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       strong.appendChild(kb);
       strong.appendChild(document.createTextNode(' سعرة'));
       li.appendChild(left); li.appendChild(strong);
+      if (window.odDecorateRow) { try { window.odDecorateRow(li, e); } catch (odErr) {} }
       ul.appendChild(li);
     });
     el.logBox.appendChild(ul);
@@ -885,6 +905,7 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     calc: calc,
     foods: FOODS,
     norm: norm,
+    render: function () { render(); },
     getLog: function () { return log; },
     getMeal: function () { return meal; },
     getGoal: function () { return goal; },
@@ -894,6 +915,15 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
       if (o && o.water && typeof o.water === 'object') water = { day: o.water.day || '', cups: o.water.cups || 0 };
       save(KEY_LOG, log); save(KEY_GOAL, goal); save(KEY_WATER, water);
       render();
+    },
+    editEntry: function (id, patch) {
+      var hit = false;
+      log = log.map(function (e) { if (e && e.id === id) { hit = true; return Object.assign({}, e, patch); } return e; });
+      if (hit) { save(KEY_LOG, log); render(); }
+    },
+    removeEntry: function (id) {
+      log = log.filter(function (e) { return !e || e.id !== id; });
+      save(KEY_LOG, log); render();
     },
     keys: { log: KEY_LOG, goal: KEY_GOAL, water: KEY_WATER }
   };
@@ -1678,6 +1708,117 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     setTimeout(function () { try { location.reload(); } catch (e) {} }, 5000);
   }
 
+
+  /* ---------- edit / delete one logged meal ---------- */
+  var MEALS2 = ['الفطار', 'الغداء', 'العشاء', 'سناك'];
+
+  function per100(e, food) {
+    if (food) return { kcal: food.kcal, p: food.p, c: food.c, f: food.f, s: food.s };
+    var g = e.grams || 100, k = 100 / g;
+    return { kcal: (e.kcal || 0) * k, p: (e.p || 0) * k, c: (e.c || 0) * k, f: (e.f || 0) * k, s: (e.s || 0) * k };
+  }
+
+  function decorateRow(li, e) {
+    var act = document.createElement('div');
+    act.className = 'od-li-act';
+    var ed = document.createElement('button');
+    ed.type = 'button'; ed.className = 'od-mini'; ed.textContent = 'تعديل';
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'od-mini od-mini-del'; del.textContent = 'حذف';
+    act.appendChild(ed); act.appendChild(del);
+    li.appendChild(act);
+    ed.addEventListener('click', function () {
+      var old = li.querySelector('.od-edit, .od-ask');
+      if (old) old.parentNode.removeChild(old);
+      li.appendChild(editorFor(li, e));
+    });
+    del.addEventListener('click', function () {
+      var old = li.querySelector('.od-edit, .od-ask');
+      if (old) old.parentNode.removeChild(old);
+      li.appendChild(askDelete(e));
+    });
+  }
+
+  function editorFor(li, e) {
+    var box = document.createElement('div');
+    box.className = 'od-edit';
+    var st = { food: null, grams: Math.max(1, Math.round(e.grams || 100)), meal: e.meal || 'الغداء' };
+
+    var l1 = document.createElement('label'); l1.textContent = 'الأكل';
+    var q = document.createElement('input');
+    q.className = 'od-input'; q.type = 'search'; q.value = e.name || '';
+    q.setAttribute('autocomplete', 'off'); q.setAttribute('enterkeyhint', 'search');
+    var res = document.createElement('div'); res.className = 'od-edit-res';
+
+    var l2 = document.createElement('label'); l2.textContent = 'الكمية بالجرام';
+    var g = document.createElement('input');
+    g.className = 'od-input'; g.type = 'number'; g.setAttribute('inputmode', 'decimal');
+    g.min = '1'; g.step = '10'; g.value = String(st.grams);
+
+    var l3 = document.createElement('label'); l3.textContent = 'الوجبة';
+    var meals = document.createElement('div'); meals.className = 'od-goal';
+    MEALS2.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = m;
+      if (m === st.meal) b.className = 'is-on';
+      b.addEventListener('click', function () {
+        st.meal = m;
+        Array.prototype.forEach.call(meals.children, function (c) { c.className = (c.textContent === m) ? 'is-on' : ''; });
+      });
+      meals.appendChild(b);
+    });
+
+    var row = document.createElement('div'); row.className = 'od-edit-row';
+    var save = document.createElement('button'); save.type = 'button'; save.className = 'od-primary'; save.textContent = 'حفظ التعديل';
+    var cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'od-ghost'; cancel.textContent = 'إلغاء';
+    row.appendChild(save); row.appendChild(cancel);
+
+    function showRes() {
+      var list = searchFoods(q.value).slice(0, 5);
+      res.textContent = '';
+      list.forEach(function (f) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = f.name + ' · ' + round(f.kcal * f.serving / 100) + ' سعرة للحصة';
+        b.addEventListener('click', function () { st.food = f; q.value = f.name; res.textContent = ''; });
+        res.appendChild(b);
+      });
+    }
+    q.addEventListener('input', function () { st.food = null; showRes(); });
+    g.addEventListener('input', function () { var v = parseFloat(g.value); if (isFinite(v) && v > 0) st.grams = v; });
+
+    save.addEventListener('click', function () {
+      if (!(window.OD && OD.editEntry)) return;
+      var per = per100(e, st.food), k = st.grams / 100;
+      OD.editEntry(e.id, {
+        name: st.food ? st.food.name : (q.value.trim() || e.name),
+        grams: Math.round(st.grams), qtyLabel: Math.round(st.grams) + ' جرام',
+        kcal: Math.round(per.kcal * k), p: +(per.p * k).toFixed(1), c: +(per.c * k).toFixed(1),
+        f: +(per.f * k).toFixed(1), s: +(per.s * k).toFixed(1), meal: st.meal
+      });
+    });
+    cancel.addEventListener('click', function () { box.parentNode.removeChild(box); });
+
+    box.appendChild(l1); box.appendChild(q); box.appendChild(res);
+    box.appendChild(l2); box.appendChild(g);
+    box.appendChild(l3); box.appendChild(meals);
+    box.appendChild(row);
+    return box;
+  }
+
+  function askDelete(e) {
+    var box = document.createElement('div');
+    box.className = 'od-ask';
+    var p = document.createElement('p');
+    p.textContent = 'تحذف «' + e.name + '» (' + nf(e.kcal) + ' سعرة)؟';
+    var yes = document.createElement('button'); yes.type = 'button'; yes.className = 'od-mini od-mini-del'; yes.textContent = 'احذف';
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'od-mini'; no.textContent = 'إلغاء';
+    yes.addEventListener('click', function () { if (window.OD && OD.removeEntry) OD.removeEntry(e.id); });
+    no.addEventListener('click', function () { box.parentNode.removeChild(box); });
+    box.appendChild(p); box.appendChild(yes); box.appendChild(no);
+    return box;
+  }
+
   /* ---------- wiring ---------- */
   function init() {
     var f = $('fSearch');
@@ -1717,6 +1858,8 @@ const FOODS = [{"id":"salt","name":"ملح","aliases":["ملح"],"unit":"ملع�
     if (last && last.last) { var bl = $('bkLast'); if (bl) bl.textContent = niceShort(last.last); }
 
     window.odProgressRefresh = renderHist;
+    window.odDecorateRow = decorateRow;
+    if (window.OD && OD.render) { try { OD.render(); } catch (e) {} }
     renderHist();
     window.addEventListener('resize', function () { renderWeight(); });
   }
